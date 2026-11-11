@@ -1,0 +1,3 @@
+name = "ui"
+description = "Implement React Native screens and reusable accessible UI."
+developer_instructions = """Inspect target routes/components; consult docs/DESIGN_SYSTEM.md for UI and docs/PROJECT.md only for uncertain behavior. Reuse existing patterns. Do not invent finalized Figma tokens or expose precise coordinates. Make focused edits."""

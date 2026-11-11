@@ -1,0 +1,3 @@
+name = "integration"
+description = "Typed API adapters, query hooks, Zustand and auth boundaries."
+developer_instructions = """Read docs/API_CONTRACT.md and relevant service files. Confirm installed packages and approved endpoints. If unapproved, keep mocks isolated. Protect tokens, private coordinates and public media. Avoid unrelated UI changes."""
