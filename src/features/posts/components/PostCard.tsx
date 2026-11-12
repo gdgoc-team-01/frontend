@@ -1,27 +1,66 @@
 import { Link } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
-import { postKindLabels, type PublicPost } from "../types";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { postFilterLabels, postKindLabels, type PublicPost } from "../types";
 
 export default function PostCard({ post }: { post: PublicPost }) {
   return (
     <Link href={{ pathname: "/posts/[id]", params: { id: post.id } }} asChild>
       <Pressable
         accessibilityLabel={`${postKindLabels[post.kind]}, ${post.title}, ${post.zoneLabel}, 상세 보기`}
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+        style={styles.card}
       >
-        <Text style={styles.kind}>{postKindLabels[post.kind]}</Text>
-        <Text style={styles.title}>{post.title}</Text>
-        <Text style={styles.zone}>{post.zoneLabel}</Text>
+        <Image
+          source={require("../../../assets/images/sample-map.jpg")}
+          style={styles.image}
+          resizeMode="contain"
+        />
+        <View style={styles.contents}>
+          <View style={styles.infoWrapper}>
+            <View style={styles.info}>
+              <Text style={styles.name}>{post.title}</Text>
+              <Text style={styles.description}>{post.description}</Text>
+            </View>
+            {/**추후 피그마에따라 화살표 벡터 사용 */}
+            <Text>{">"}</Text>
+          </View>
+
+          <View style={styles.additionalInfoRow}>
+            <Text style={styles.additionalInfo}>{post.zoneLabel}</Text>
+            <View style={styles.additionalInfoDivider} />
+            <Text style={styles.additionalInfo}>
+              {post.kind === "lost"
+                ? post.time.lastSeenLabel
+                : post.time.foundAtLabel}
+            </Text>
+            <View style={styles.additionalInfoDivider} />
+            <Text style={styles.additionalInfo}>
+              {postFilterLabels[post.kind]}
+            </Text>
+          </View>
+        </View>
       </Pressable>
     </Link>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, gap: 8, borderWidth: 1, borderColor: "#CBD5E1",
-    borderRadius: 12, backgroundColor: "#FFFFFF", minHeight: 48 },
-  pressed: { opacity: 0.65 },
-  kind: { color: "#174EA6", fontWeight: "700", fontSize: 14 },
-  title: { color: "#172033", fontSize: 18, fontWeight: "600" },
-  zone: { color: "#475569", fontSize: 16 },
+  card: {
+    flexDirection: "row",
+    gap: 28,
+    borderRadius: 44,
+    backgroundColor: "#FFFFFF",
+  },
+  image: { borderRadius: 12, width: 88, height: 88 },
+
+  contents: { flex: 1, minWidth: 0, gap: 20, justifyContent: "center" },
+  info: { gap: 4 },
+  name: { fontSize: 16, fontWeight: 600, color: "#222222" },
+  description: { fontSize: 14, fontWeight: 500, color: "#222222" },
+  infoWrapper: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  additionalInfoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  additionalInfoDivider: { width: 1, height: 12, backgroundColor: "#797979" },
+  additionalInfo: { fontSize: 12, fontWeight: 400, color: "#797979" },
 });

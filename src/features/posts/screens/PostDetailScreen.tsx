@@ -1,10 +1,10 @@
 import { Link } from "expo-router";
 import { ScrollView, StyleSheet, Text } from "react-native";
-import { mockPosts } from "../mocks/posts";
+import { usePostStore } from "@/stores/postStore";
 import { postKindLabels } from "../types";
 
 export default function PostDetailScreen({ postId }: { postId: string | undefined }) {
-  const post = mockPosts.find((item) => item.id === postId);
+  const post = usePostStore((state) => state.posts.find((item) => item.id === postId));
   if (!post) {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

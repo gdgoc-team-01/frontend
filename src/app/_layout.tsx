@@ -1,10 +1,13 @@
 import { Stack } from "expo-router";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export default function RootLayout() {
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: "크누 찾아" }} />
-      <Stack.Screen name="posts/[id]" options={{ title: "게시글 상세" }} />
-    </Stack>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <Stack>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="posts/create" options={{ title: "", headerBackTitle: "뒤로" }} />
+      </Stack>
+    </GestureHandlerRootView>
   );
 }

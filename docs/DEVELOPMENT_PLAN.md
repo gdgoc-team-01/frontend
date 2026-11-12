@@ -5,8 +5,8 @@ Owner: FE 김근영. Status below is provisional; update as work progresses.
 | Phase | Deliverable | Status |
 |---|---|---|
 | 0 | Expo boots, type/lint checks, Codex setup | In progress |
-| 1 | Navigation and reusable UI | Not started |
-| 2 | Campus map, zone counts, post list (mocks) | Not started |
+| 1 | Navigation and reusable UI | In progress |
+| 2 | Campus map, zone counts, post list (mocks) | In progress |
 | 3 | Lost/found forms, pin, time and image input | Not started |
 | 4 | Candidate search, chat/no-match publish flow | Not started |
 | 5 | KNU email auth, chat and notifications | Not started |
