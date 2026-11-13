@@ -1,32 +1,41 @@
-import PostCard from "@/features/posts/components/PostCard";
+import CampusZoneMap from "@/features/campus-map/components/CampusZoneMap";
+import PostListSection from "@/features/posts/components/PostListSection";
 import type { ZoneLabel } from "@/features/posts/types";
 import { usePostStore } from "@/stores/postStore";
-import BottomSheet, { BottomSheetFlatList } from "@gorhom/bottom-sheet";
+import BottomSheet from "@gorhom/bottom-sheet";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useShallow } from "zustand/react/shallow";
 import AIMatchingSection from "../components/AIMatchingSection";
 
 const COLLAPSED_SHEET_HEIGHT = 200;
-//샘플 버튼(추후 삭제 예정)
-const SAMPLE_ZONE_BUTTONS: readonly { zoneLabel: ZoneLabel; count: number }[] =
-  [
-    { zoneLabel: "zone1", count: 12 },
-    { zoneLabel: "zone2", count: 8 },
-    { zoneLabel: "zone3", count: 24 },
-    { zoneLabel: "zone4", count: 40 },
-  ];
+const SELECTED_SHEET_HEIGHT = 380;
 
 export default function HomeScreen() {
   const bottomSheetRef = useRef<BottomSheet>(null);
-  const snapPoints = useMemo(() => [COLLAPSED_SHEET_HEIGHT, "65%"], []);
+  const { height: windowHeight } = useWindowDimensions();
   const [selectedZone, setSelectedZone] = useState<ZoneLabel | null>(null);
-
-  useEffect(() => {
-    if (selectedZone === null) {
-      bottomSheetRef.current?.snapToIndex(0);
-    }
-  }, [selectedZone]);
+  const hasSelectedZone = selectedZone !== null;
+  const activeOffsetY = useMemo<[number, number] | undefined>(
+    () => (hasSelectedZone ? undefined : [-windowHeight, windowHeight]),
+    [hasSelectedZone, windowHeight],
+  );
+  const snapPoints = useMemo(
+    () => [COLLAPSED_SHEET_HEIGHT, SELECTED_SHEET_HEIGHT, "80%"],
+    [],
+  );
+  const posts = usePostStore((state) => state.posts);
+  const postCounts = useMemo(() => {
+    const counts: Record<ZoneLabel, number> = {
+      zone1: 0,
+      zone2: 0,
+      zone3: 0,
+      zone4: 0,
+      zone5: 0,
+    };
+    for (const post of posts) counts[post.zoneLabel] += 1;
+    return counts;
+  }, [posts]);
 
   const selectedPosts = usePostStore(
     useShallow((state) =>
@@ -34,39 +43,21 @@ export default function HomeScreen() {
     ),
   );
 
+  useEffect(() => {
+    bottomSheetRef.current?.snapToIndex(selectedZone === null ? 0 : 1);
+  }, [selectedZone]);
+
   return (
     <View style={styles.screen}>
       <View style={styles.mapSection}>
         <View style={styles.mapFrame}>
-          <Image
-            source={require("../../../assets/images/sample-map.jpg")}
-            style={styles.map}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel="학교 지도"
+          <CampusZoneMap
+            selectedZone={selectedZone}
+            postCounts={postCounts}
+            onSelectZone={(zone) =>
+              setSelectedZone((current) => (current === zone ? null : zone))
+            }
           />
-        </View>
-        {/**지도위 샘플 버튼(추후 삭제 예정) */}
-        <View style={styles.sampleButtonSection}>
-          {SAMPLE_ZONE_BUTTONS.map(({ zoneLabel, count }) => (
-            <Pressable
-              key={zoneLabel}
-              accessibilityRole="button"
-              accessibilityLabel={`${zoneLabel}, 샘플 게시물 ${count}개`}
-              accessibilityState={{ selected: selectedZone === zoneLabel }}
-              style={[
-                styles.sampleButton,
-                selectedZone === zoneLabel && styles.sampleSelectedButton,
-              ]}
-              onPress={() =>
-                setSelectedZone((prev) =>
-                  prev === zoneLabel ? null : zoneLabel,
-                )
-              }
-            >
-              <Text>{count}</Text>
-            </Pressable>
-          ))}
         </View>
       </View>
 
@@ -76,28 +67,41 @@ export default function HomeScreen() {
         snapPoints={snapPoints}
         enableDynamicSizing={false}
         enablePanDownToClose={false}
-        enableHandlePanningGesture={selectedZone !== null}
-        enableContentPanningGesture={selectedZone !== null}
+        enableHandlePanningGesture={hasSelectedZone}
+        activeOffsetY={activeOffsetY}
         animateOnMount={false}
         backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={{
           backgroundColor: selectedZone === null ? "transparent" : "#CBD5E1",
         }}
       >
-        <BottomSheetFlatList
-          data={selectedPosts}
-          renderItem={({ item }) => <PostCard post={item} />}
-          keyExtractor={(item) => item.id}
-          ListHeaderComponent={AIMatchingSection}
-          style={styles.matchingSection}
-        ></BottomSheetFlatList>
+        <PostListSection
+          variant="bottom-sheet"
+          posts={selectedPosts}
+          showPosts={selectedZone !== null}
+          emptyMessage={
+            selectedPosts.length === 0
+              ? "이 구역에는 게시글이 없습니다."
+              : "해당 유형의 게시글이 없습니다."
+          }
+          header={
+            <View style={styles.listHeader}>
+              <AIMatchingSection />
+              {selectedZone && (
+                <Text accessibilityRole="header" style={styles.zoneHeading}>
+                  게시글
+                </Text>
+              )}
+            </View>
+          }
+        />
       </BottomSheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8FAFC" },
+  screen: { flex: 1, backgroundColor: "#FFFFFF" },
   mapSection: {
     flex: 1,
     minHeight: 0,
@@ -117,33 +121,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
-  map: { width: "100%", height: "100%" },
+  listHeader: { gap: 20 },
+  zoneHeading: { fontSize: 20, fontWeight: "600", color: "#222222" },
+  previewButton: {
+    minHeight: 48,
+    marginVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: "#F2F2F2",
+  },
+  previewButtonText: { fontSize: 16, fontWeight: "600", color: "#222222" },
+  closePreviewButton: {
+    alignSelf: "flex-end",
+    minHeight: 48,
+    minWidth: 48,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   sheetBackground: {
     backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
+    boxShadow: "0px -4px 12px 0px #CCCCCC66",
   },
   handleIndicator: { width: 40, backgroundColor: "#CBD5E1" },
-  matchingSection: {
-    paddingHorizontal: 24,
-    gap: 20,
-  },
-
-  //지도위 샘플 버튼 디자인(추후 삭제 필요)
-  sampleButtonSection: {
-    justifyContent: "center",
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-  },
-  sampleButton: {
-    width: 40,
-    borderWidth: 2,
-    borderColor: "black",
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  sampleSelectedButton: {
-    backgroundColor: "#E60000",
-  },
 });

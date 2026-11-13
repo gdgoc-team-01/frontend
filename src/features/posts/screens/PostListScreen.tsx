@@ -1,8 +1,8 @@
+import Icon from "@/components/Icon";
 import { usePostStore } from "@/stores/postStore";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  FlatList,
   Pressable,
   StyleSheet,
   Text,
@@ -10,21 +10,16 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import PostCard from "../components/PostCard";
-import { postFilterLabels, type PostFilter } from "../types";
-
-const filters: readonly PostFilter[] = ["all", "lost", "found"];
+import PostListSection from "../components/PostListSection";
 
 export default function PostListScreen() {
   const router = useRouter();
-  const [filter, setFilter] = useState<PostFilter>("all");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const allPosts = usePostStore((state) => state.posts);
   const searchTerm = query.trim().toLocaleLowerCase();
   const posts = allPosts.filter(
     (post) =>
-      (filter === "all" || post.kind === filter) &&
       `${post.title} ${post.description ?? ""}`
         .toLocaleLowerCase()
         .includes(searchTerm),
@@ -49,9 +44,9 @@ export default function PostListScreen() {
             }}
             style={styles.iconButton}
           >
-            <View style={styles.searchIcon}>
-              <View style={styles.searchHandle} />
-            </View>
+            <Icon
+              source={require("../../../assets/upper-bar-icons/search-icon.svg")}
+            />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -59,9 +54,9 @@ export default function PostListScreen() {
             onPress={() => router.push("/posts/create")}
             style={styles.iconButton}
           >
-            <Text accessible={false} style={styles.writeIcon}>
-              ✎
-            </Text>
+            <Icon
+              source={require("../../../assets/upper-bar-icons/writing-icon.svg")}
+            />
           </Pressable>
         </View>
       </View>
@@ -78,40 +73,9 @@ export default function PostListScreen() {
             style={styles.searchInput}
           />
         )}
-        <View style={styles.filters}>
-          {filters.map((value) => (
-            <Pressable
-              key={value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === value }}
-              onPress={() => setFilter(value)}
-              style={[styles.filter, filter === value && styles.selected]}
-            >
-              <Text
-                style={[
-                  styles.filterText,
-                  filter === value && styles.selectedText,
-                ]}
-              >
-                {postFilterLabels[value]}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <FlatList
-          style={styles.list}
-          data={posts}
-          keyExtractor={(post) => post.id}
-          renderItem={({ item }) => <PostCard post={item} />}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={
-            <Text style={styles.note}>
-              {searchTerm
-                ? "검색 결과가 없습니다."
-                : "해당 유형의 게시글이 없습니다."}
-            </Text>
-          }
+        <PostListSection
+          posts={posts}
+          emptyMessage={searchTerm ? "검색 결과가 없습니다." : undefined}
         />
       </View>
     </SafeAreaView>
@@ -138,25 +102,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  searchIcon: {
-    width: 18,
-    height: 18,
-    borderWidth: 2,
-    borderColor: "#222222",
-    borderRadius: 9,
-  },
-  searchHandle: {
-    position: "absolute",
-    width: 9,
-    height: 2,
-    backgroundColor: "#222222",
-    right: -7,
-    bottom: -4,
-    transform: [{ rotate: "45deg" }],
-  },
-  writeIcon: { fontSize: 30, color: "#222222" },
   body: { flex: 1, gap: 20 },
-  list: { flex: 1 },
   searchInput: {
     minHeight: 48,
     marginHorizontal: 20,
@@ -171,25 +117,4 @@ const styles = StyleSheet.create({
   },
 
   title: { fontSize: 20, fontWeight: "600", color: "#222222" },
-  note: { fontSize: 16, lineHeight: 24, color: "#475569" },
-  filters: {
-    borderRadius: 12,
-    backgroundColor: "#F2F2F2",
-    flexDirection: "row",
-    alignSelf: "stretch",
-    gap: 12,
-    padding: 4,
-  },
-  filter: {
-    flex: 1,
-    padding: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: "transparent",
-  },
-  selected: { backgroundColor: "#FFFFFF" },
-  filterText: { color: "#797979", fontSize: 16, fontWeight: "500" },
-  selectedText: { color: "#E60000" },
-  separator: { height: 12 },
 });

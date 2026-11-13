@@ -1,3 +1,4 @@
+import Icon from "@/components/Icon";
 import { Link } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { postFilterLabels, postKindLabels, type PublicPost } from "../types";
@@ -20,8 +21,12 @@ export default function PostCard({ post }: { post: PublicPost }) {
               <Text style={styles.name}>{post.title}</Text>
               <Text style={styles.description}>{post.description}</Text>
             </View>
-            {/**추후 피그마에따라 화살표 벡터 사용 */}
-            <Text>{">"}</Text>
+            <View style={styles.arrow}>
+              <Icon
+                source={require("../../../assets/upper-bar-icons/next-icon.svg")}
+                size={16}
+              />
+            </View>
           </View>
 
           <View style={styles.additionalInfoRow}>
@@ -47,12 +52,11 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     gap: 28,
-    borderRadius: 44,
     backgroundColor: "#FFFFFF",
   },
   image: { borderRadius: 12, width: 88, height: 88 },
 
-  contents: { flex: 1, minWidth: 0, gap: 20, justifyContent: "center" },
+  contents: { flex: 1, minWidth: 0, gap: 16, justifyContent: "center" },
   info: { gap: 4 },
   name: { fontSize: 16, fontWeight: 600, color: "#222222" },
   description: { fontSize: 14, fontWeight: 500, color: "#222222" },
@@ -60,6 +64,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
+  arrow: { transform: [{ translateY: -2 }] },
   additionalInfoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   additionalInfoDivider: { width: 1, height: 12, backgroundColor: "#797979" },
   additionalInfo: { fontSize: 12, fontWeight: 400, color: "#797979" },

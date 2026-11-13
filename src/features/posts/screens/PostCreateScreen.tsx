@@ -13,7 +13,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: "#FFFFFF",
   },
   heading: { fontSize: 24, fontWeight: "700", color: "#172033" },
 });

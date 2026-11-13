@@ -1,6 +1,6 @@
 // Public UI model only, not an agreed backend response schema.
 // Exact coordinates, original images and identifying information are excluded.
-export type ZoneLabel = "zone1" | "zone2" | "zone3" | "zone4";
+export type ZoneLabel = "zone1" | "zone2" | "zone3" | "zone4" | "zone5";
 
 type PublicPostBase = { id: string; title: string; zoneLabel: ZoneLabel };
 
