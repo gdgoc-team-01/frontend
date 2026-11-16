@@ -1,20 +1,42 @@
+import Icon from "@/components/Icon";
 import CampusZoneMap from "@/features/campus-map/components/CampusZoneMap";
+import {
+  getFocusSheetTop,
+  type MapFrame,
+} from "@/features/campus-map/utils/zoneMapCamera";
 import PostListSection from "@/features/posts/components/PostListSection";
 import type { ZoneLabel } from "@/features/posts/types";
 import { usePostStore } from "@/stores/postStore";
 import BottomSheet from "@gorhom/bottom-sheet";
+import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useDerivedValue, useSharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShallow } from "zustand/react/shallow";
 import AIMatchingSection from "../components/AIMatchingSection";
 
-const COLLAPSED_SHEET_HEIGHT = 200;
-const SELECTED_SHEET_HEIGHT = 380;
+const COLLAPSED_SHEET_HEIGHT = 150;
+const SELECTED_SHEET_HEIGHT = 320;
+const MAP_FRAME_BORDER_WIDTH = 1;
 
 export default function HomeScreen() {
+  const router = useRouter();
   const bottomSheetRef = useRef<BottomSheet>(null);
+  const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const [selectedZone, setSelectedZone] = useState<ZoneLabel | null>(null);
+  const [overviewFrame, setOverviewFrame] = useState<MapFrame>({
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  });
+  const initialFocusSheetTop = useSharedValue(-1);
+  const sheetPosition = useSharedValue(-1);
+  const focusSheetTop = useDerivedValue(() =>
+    getFocusSheetTop(initialFocusSheetTop.value, sheetPosition.value),
+  );
   const hasSelectedZone = selectedZone !== null;
   const activeOffsetY = useMemo<[number, number] | undefined>(
     () => (hasSelectedZone ? undefined : [-windowHeight, windowHeight]),
@@ -48,23 +70,55 @@ export default function HomeScreen() {
   }, [selectedZone]);
 
   return (
-    <View style={styles.screen}>
+    <View
+      style={styles.screen}
+      onLayout={({ nativeEvent: { layout } }) => {
+        // Follow the sheet only when it opens more map space below the initial focus.
+        initialFocusSheetTop.value = Math.max(
+          0,
+          layout.height - SELECTED_SHEET_HEIGHT,
+        );
+      }}
+    >
       <View style={styles.mapSection}>
-        <View style={styles.mapFrame}>
-          <CampusZoneMap
-            selectedZone={selectedZone}
-            postCounts={postCounts}
-            onSelectZone={(zone) =>
-              setSelectedZone((current) => (current === zone ? null : zone))
-            }
-          />
-        </View>
+        <View
+          style={styles.mapFrame}
+          onLayout={({ nativeEvent: { layout } }) => {
+            // mapSection starts at the home screen origin; exclude the frame's border.
+            const next = {
+              x: layout.x + MAP_FRAME_BORDER_WIDTH,
+              y: layout.y + MAP_FRAME_BORDER_WIDTH,
+              width: Math.max(0, layout.width - MAP_FRAME_BORDER_WIDTH * 2),
+              height: Math.max(0, layout.height - MAP_FRAME_BORDER_WIDTH * 2),
+            };
+            setOverviewFrame((current) =>
+              current.x === next.x &&
+              current.y === next.y &&
+              current.width === next.width &&
+              current.height === next.height
+                ? current
+                : next,
+            );
+          }}
+        />
       </View>
+
+      <CampusZoneMap
+        overviewFrame={overviewFrame}
+        focusSheetTop={focusSheetTop}
+        selectedZone={selectedZone}
+        postCounts={postCounts}
+        onSelectZone={(zone) =>
+          setSelectedZone((current) => (current === zone ? null : zone))
+        }
+        onClearSelection={() => setSelectedZone(null)}
+      />
 
       <BottomSheet
         ref={bottomSheetRef}
         index={0}
         snapPoints={snapPoints}
+        animatedPosition={sheetPosition}
         enableDynamicSizing={false}
         enablePanDownToClose={false}
         enableHandlePanningGesture={hasSelectedZone}
@@ -73,6 +127,8 @@ export default function HomeScreen() {
         backgroundStyle={styles.sheetBackground}
         handleIndicatorStyle={{
           backgroundColor: selectedZone === null ? "transparent" : "#CBD5E1",
+          marginBottom: selectedZone === null ? 0 : 8,
+          width: 51,
         }}
       >
         <PostListSection
@@ -96,12 +152,34 @@ export default function HomeScreen() {
           }
         />
       </BottomSheet>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="알림"
+        onPress={() => router.push("/(protected)/notifications")}
+        style={({ pressed }) => [
+          styles.notificationButton,
+          { top: insets.top + 8 },
+          pressed && styles.notificationPressed,
+        ]}
+      >
+        <Icon source={require("../../../assets/home/noti-icon.svg")} size={28} />
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  notificationButton: {
+    position: "absolute",
+    right: 8,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
+  },
+  notificationPressed: { opacity: 0.6 },
   mapSection: {
     flex: 1,
     minHeight: 0,
@@ -115,11 +193,9 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     maxHeight: 356,
     alignSelf: "center",
-    borderRadius: 20,
-    overflow: "hidden",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderWidth: MAP_FRAME_BORDER_WIDTH,
+    // Layout measurement only. The visible border moves with the animated map.
+    borderColor: "transparent",
   },
   listHeader: { gap: 20 },
   zoneHeading: { fontSize: 20, fontWeight: "600", color: "#222222" },

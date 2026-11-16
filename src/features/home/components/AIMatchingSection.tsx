@@ -1,4 +1,5 @@
 import Icon from "@/components/Icon";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -9,7 +10,7 @@ function AIMatchingSection() {
   return (
     <View>
       <Text accessibilityRole="header" style={styles.heading}>
-        AI가 매칭해드려요
+        AI가 매칭해 드려요
       </Text>
       <View style={styles.actions}>
         <Pressable
@@ -24,19 +25,19 @@ function AIMatchingSection() {
           style={styles.button}
         >
           <View style={styles.textSection}>
-            <Text style={styles.buttonText}>찾아요</Text>
             <Icon
-              source={require("../../../assets/upper-bar-icons/next-icon.svg")}
-              size={16}
-            ></Icon>
-          </View>
-          <View style={styles.iconSection}>
-            <Icon
-              source={require("../../../assets/icons/find-hobanu-icon.svg")}
-              size={60}
-              boxSize={60}
+              source={require("../../../assets/home/find-hobanu-icon.svg")}
+              size={40}
+              boxSize={40}
             />
+            <Text style={styles.buttonText}>찾아요</Text>
           </View>
+          <Image
+            source={require("../../../assets/upper-bar-icons/next-icon.svg")}
+            style={styles.arrow}
+            contentFit="contain"
+            accessible={false}
+          />
         </Pressable>
         <Pressable
           onPress={() =>
@@ -50,19 +51,19 @@ function AIMatchingSection() {
           style={styles.button}
         >
           <View style={styles.textSection}>
-            <Text style={styles.buttonText}>주웠어요</Text>
             <Icon
-              source={require("../../../assets/upper-bar-icons/next-icon.svg")}
-              size={16}
-            ></Icon>
-          </View>
-          <View style={styles.iconSection}>
-            <Icon
-              source={require("../../../assets/icons/find-hobanu-icon.svg")}
-              size={60}
-              boxSize={60}
+              source={require("../../../assets/home/found-hobanu-icon.svg")}
+              size={40}
+              boxSize={40}
             />
+            <Text style={styles.buttonText}>주웠어요</Text>
           </View>
+          <Image
+            source={require("../../../assets/upper-bar-icons/next-icon.svg")}
+            style={styles.arrow}
+            contentFit="contain"
+            accessible={false}
+          />
         </Pressable>
       </View>
     </View>
@@ -73,29 +74,38 @@ export default memo(AIMatchingSection);
 
 const styles = StyleSheet.create({
   heading: {
-    fontSize: 18,
-    fontWeight: "700",
+    fontFamily: "Pretendard-SemiBold",
+    fontSize: 20,
+    lineHeight: 24,
     color: "#222222",
     marginBottom: 12,
-    marginLeft: 4,
   },
   actions: { flexDirection: "row", gap: 12 },
   button: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 16,
-    borderColor: "#CCCCCC",
-    borderWidth: 0.4,
-    padding: 16,
-    gap: 8,
-  },
-  buttonText: { fontSize: 18, fontWeight: "600" },
-  iconSection: { alignSelf: "flex-start", transform: [{ translateX: -4 }] },
-  textSection: {
-    width: "100%",
+    minWidth: 0,
+    minHeight: 66,
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
+    borderRadius: 16,
+    borderColor: "#E60000",
+    borderWidth: 1,
+    backgroundColor: "#FFFFFF",
+    padding: 12,
+    gap: 4,
+  },
+  buttonText: {
+    fontFamily: "Pretendard-SemiBold",
+    fontSize: 18,
+    lineHeight: 22,
+    color: "#222222",
+    flexShrink: 1,
+  },
+  arrow: { width: 8, height: 16, flexShrink: 0 },
+  textSection: {
+    flexShrink: 1,
+    flexDirection: "row",
     gap: 8,
     alignItems: "center",
   },

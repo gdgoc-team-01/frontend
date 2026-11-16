@@ -1,7 +1,31 @@
+import { useAuthStore } from "@/stores/isLoggedInStore";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+//추후 로그인 백엔드과 연결 후 store로 분리 필요
+
 export default function RootLayout() {
+  //추후 로그인 백엔드과 연결 후 요청 쿼리 필요
+  const isLoggedIn = useAuthStore((status) => status.status);
+  const [fontsLoaded, fontError] = useFonts({
+    "Pretendard-Regular": require("../assets/fonts/Pretendard-Regular.otf"),
+    "Pretendard-Medium": require("../assets/fonts/Pretendard-Medium.otf"),
+    "Pretendard-SemiBold": require("../assets/fonts/Pretendard-SemiBold.otf"),
+  });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      void SplashScreen.hideAsync().catch(() => undefined);
+    }
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
       <Stack
@@ -10,9 +34,13 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: "#FFFFFF" },
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="posts/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="posts/create" options={{ title: "", headerBackTitle: "뒤로" }} />
+        <Stack.Protected guard={isLoggedIn}>
+          <Stack.Screen name="(protected)" options={{ headerShown: false }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={!isLoggedIn}>
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        </Stack.Protected>
       </Stack>
     </GestureHandlerRootView>
   );

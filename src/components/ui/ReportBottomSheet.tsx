@@ -70,7 +70,7 @@ export default function ReportBottomSheet({
               style={styles.reportButton}
             >
               <Icon
-                source={require("../../assets/icons/warning-icon.svg")}
+                source={require("../../assets/home/warning-icon.svg")}
                 size={28}
               />
               <Text style={styles.reportText}>신고하기</Text>

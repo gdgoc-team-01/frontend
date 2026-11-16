@@ -33,7 +33,7 @@ export default function PostDetailScreen({
           <Text accessibilityRole="header" style={styles.heading}>
             게시글을 찾을 수 없습니다
           </Text>
-          <Link dismissTo href="/(tabs)/posts" style={styles.link}>
+          <Link dismissTo href="/(protected)/(tabs)/posts" style={styles.link}>
             목록으로 돌아가기
           </Link>
         </ScrollView>

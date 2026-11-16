@@ -20,8 +20,8 @@ export default function PostDetailActions() {
         <Icon
           source={
             isInterested
-              ? require("../../../assets/icons/selected-interesting-icon.svg")
-              : require("../../../assets/icons/interesting-icon.svg")
+              ? require("../../../assets/home/selected-interesting-icon.svg")
+              : require("../../../assets/home/interesting-icon.svg")
           }
           size={24}
         />
@@ -30,7 +30,7 @@ export default function PostDetailActions() {
         accessibilityRole="button"
         accessibilityLabel="채팅하기"
         accessibilityHint="채팅 탭으로 이동합니다."
-        onPress={() => router.navigate("/(tabs)/chat")}
+        onPress={() => router.navigate("/(protected)/(tabs)/chat")}
         style={styles.chatButton}
       >
         <Text style={styles.chatButtonText}>채팅하기</Text>

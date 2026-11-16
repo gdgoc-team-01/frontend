@@ -14,19 +14,23 @@ export default function PostDetailHeader() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="게시글 목록으로 돌아가기"
-          onPress={() => router.dismissTo("/(tabs)/posts")}
+          onPress={() => router.dismissTo("/(protected)/(tabs)/posts")}
           style={styles.button}
         >
-          <Icon source={require("../../../assets/upper-bar-icons/back-icon.svg")} />
+          <Icon
+            source={require("../../../assets/upper-bar-icons/back-icon.svg")}
+          />
         </Pressable>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="홈으로 이동"
-            onPress={() => router.dismissTo("/(tabs)")}
+            onPress={() => router.dismissTo("/(protected)/(tabs)")}
             style={styles.button}
           >
-            <Icon source={require("../../../assets/upper-bar-icons/home-icon.svg")} />
+            <Icon
+              source={require("../../../assets/upper-bar-icons/home-icon.svg")}
+            />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -35,7 +39,9 @@ export default function PostDetailHeader() {
             onPress={() => setIsMenuOpen(!isMenuOpen)}
             style={styles.button}
           >
-            <Icon source={require("../../../assets/upper-bar-icons/dot-icon.svg")} />
+            <Icon
+              source={require("../../../assets/upper-bar-icons/dot-icon.svg")}
+            />
           </Pressable>
         </View>
       </View>
@@ -56,5 +62,10 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   actions: { flexDirection: "row", gap: 4 },
-  button: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  button: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

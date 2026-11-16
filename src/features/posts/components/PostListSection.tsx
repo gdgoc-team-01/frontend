@@ -85,7 +85,10 @@ export default function PostListSection({
 const styles = StyleSheet.create({
   section: { flex: 1, gap: 20 },
   list: { flex: 1 },
-  sheetContent: { paddingHorizontal: 24, paddingBottom: 24 },
+  sheetContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 18,
+  },
   header: { gap: 20, marginBottom: 20 },
   filters: {
     borderRadius: 12,
