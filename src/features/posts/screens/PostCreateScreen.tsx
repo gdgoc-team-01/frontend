@@ -1,9 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
+import { PostKind } from "../types";
 
-export default function PostCreateScreen() {
+export default function PostCreateScreen(postKind: PostKind) {
   return (
     <View style={styles.screen}>
-      <Text style={styles.heading} accessibilityRole="header">게시물 등록</Text>
+      <Text style={styles.heading} accessibilityRole="header">
+        게시물 등록
+      </Text>
     </View>
   );
 }

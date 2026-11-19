@@ -16,7 +16,7 @@ function AIMatchingSection() {
         <Pressable
           onPress={() =>
             router.push({
-              pathname: "/posts/create",
+              pathname: "/posts/createPost",
               params: { kind: "lost" },
             })
           }
@@ -42,7 +42,7 @@ function AIMatchingSection() {
         <Pressable
           onPress={() =>
             router.push({
-              pathname: "/posts/create",
+              pathname: "/posts/createPost",
               params: { kind: "found" },
             })
           }

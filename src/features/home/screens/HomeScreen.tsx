@@ -10,14 +10,20 @@ import { usePostStore } from "@/stores/postStore";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShallow } from "zustand/react/shallow";
 import AIMatchingSection from "../components/AIMatchingSection";
 
 const COLLAPSED_SHEET_HEIGHT = 150;
-const SELECTED_SHEET_HEIGHT = 320;
+const SELECTED_SHEET_HEIGHT = 380;
 const MAP_FRAME_BORDER_WIDTH = 1;
 
 export default function HomeScreen() {
@@ -162,7 +168,10 @@ export default function HomeScreen() {
           pressed && styles.notificationPressed,
         ]}
       >
-        <Icon source={require("../../../assets/home/noti-icon.svg")} size={28} />
+        <Icon
+          source={require("../../../assets/home/noti-icon.svg")}
+          size={28}
+        />
       </Pressable>
     </View>
   );
@@ -173,6 +182,7 @@ const styles = StyleSheet.create({
   notificationButton: {
     position: "absolute",
     right: 8,
+    top: 10,
     width: 44,
     height: 44,
     alignItems: "center",

@@ -20,6 +20,7 @@
 - Strict TypeScript; avoid `any`. Keep route components thin and feature code modular.
 - Zustand for client-global state; TanStack Query for remote state **if installed**. Isolate typed API clients and labeled mocks; never invent confirmed BE contracts.
 - Reuse existing UI and dependencies. Ask before destructive actions or BE/AI/DE contract changes.
+- When implementing functionality, do not add or set new padding or margin values. Preserve existing spacing unless the user explicitly requests a spacing change.
 - For changed behavior, cover relevant loading/error/empty states and accessibility.
 
 ## Session Continuity

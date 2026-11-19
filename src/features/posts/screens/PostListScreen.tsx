@@ -2,13 +2,7 @@ import Icon from "@/components/Icon";
 import { usePostStore } from "@/stores/postStore";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import PostListSection from "../components/PostListSection";
 
@@ -18,66 +12,96 @@ export default function PostListScreen() {
   const [query, setQuery] = useState("");
   const allPosts = usePostStore((state) => state.posts);
   const searchTerm = query.trim().toLocaleLowerCase();
-  const posts = allPosts.filter(
-    (post) =>
-      `${post.title} ${post.description ?? ""}`
-        .toLocaleLowerCase()
-        .includes(searchTerm),
+  const posts = allPosts.filter((post) =>
+    `${post.title} ${post.description ?? ""}`
+      .toLocaleLowerCase()
+      .includes(searchTerm),
   );
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <View style={styles.topBar}>
-        <Text accessibilityRole="header" style={styles.title}>
-          게시글
-        </Text>
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              isSearchOpen ? "게시글 검색 닫기" : "게시글 검색 열기"
-            }
-            accessibilityState={{ expanded: isSearchOpen }}
-            onPress={() => {
-              setIsSearchOpen(!isSearchOpen);
-              setQuery("");
-            }}
-            style={styles.iconButton}
-          >
-            <Icon
-              source={require("../../../assets/upper-bar-icons/search-icon.svg")}
+        {isSearchOpen ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="게시글 검색 닫기"
+              onPress={() => {
+                setIsSearchOpen(false);
+                setQuery("");
+              }}
+              style={styles.searchCloseButton}
+            >
+              <Icon
+                source={require("../../../assets/upper-bar-icons/back-icon.svg")}
+                size={22}
+                boxSize={24}
+              />
+            </Pressable>
+            <TextInput
+              accessibilityLabel="게시글 검색어"
+              placeholder="제목이나 내용으로 검색"
+              value={query}
+              onChangeText={setQuery}
+              autoFocus
+              returnKeyType="search"
+              style={styles.searchInput}
             />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="게시글 작성"
-            onPress={() => router.push("/posts/create")}
-            style={styles.iconButton}
-          >
-            <Icon
-              source={require("../../../assets/upper-bar-icons/writing-icon.svg")}
-            />
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="게시글 검색 닫기"
+              onPress={() => {
+                setIsSearchOpen(false);
+                setQuery("");
+              }}
+              style={styles.searchCloseButton}
+            >
+              <Icon
+                source={require("../../../assets/upper-bar-icons/search-icon.svg")}
+                size={22}
+                boxSize={24}
+              />
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Text accessibilityRole="header" style={styles.title}>
+              게시글
+            </Text>
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="게시글 검색 열기"
+                onPress={() => setIsSearchOpen(true)}
+                style={styles.iconButton}
+              >
+                <Icon
+                  source={require("../../../assets/upper-bar-icons/search-icon.svg")}
+                  size={22}
+                  boxSize={24}
+                />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="게시글 작성"
+                onPress={() => router.push("/posts/create")}
+                style={styles.iconButton}
+              >
+                <Icon
+                  source={require("../../../assets/upper-bar-icons/writing-icon.svg")}
+                  size={22}
+                  boxSize={24}
+                />
+              </Pressable>
+            </View>
+          </>
+        )}
       </View>
 
-      <View style={styles.body}>
-        {isSearchOpen && (
-          <TextInput
-            accessibilityLabel="게시글 검색어"
-            placeholder="제목이나 내용으로 검색"
-            value={query}
-            onChangeText={setQuery}
-            autoFocus
-            returnKeyType="search"
-            style={styles.searchInput}
-          />
-        )}
-        <PostListSection
-          posts={posts}
-          emptyMessage={searchTerm ? "검색 결과가 없습니다." : undefined}
-        />
-      </View>
+      <PostListSection
+        posts={posts}
+        emptyMessage={searchTerm ? "검색 결과가 없습니다." : undefined}
+      />
     </SafeAreaView>
   );
 }
@@ -85,29 +109,26 @@ export default function PostListScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    paddingHorizontal: 15,
-    backgroundColor: "#F8FAFC",
-    paddingTop: 12,
-    gap: 20,
+    paddingHorizontal: 16,
+    backgroundColor: "#FFFFFF",
+    gap: 10,
   },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
+    paddingTop: 24,
+    paddingBottom: 12,
   },
-  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 20 },
   iconButton: {
-    width: 48,
-    height: 48,
     alignItems: "center",
     justifyContent: "center",
   },
-  body: { flex: 1, gap: 20 },
   searchInput: {
-    minHeight: 48,
-    marginHorizontal: 20,
-    marginBottom: 16,
-    paddingHorizontal: 12,
+    flex: 1,
+    width: "100%",
     borderWidth: 1,
     borderColor: "#CBD5E1",
     borderRadius: 8,
@@ -115,6 +136,20 @@ const styles = StyleSheet.create({
     color: "#172033",
     backgroundColor: "#FFFFFF",
   },
+  searchCloseButton: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchCloseText: {
+    fontSize: 14,
+    fontFamily: "Pretendard-Medium",
+    color: "#222222",
+  },
 
-  title: { fontSize: 20, fontWeight: "600", color: "#222222" },
+  title: {
+    fontSize: 20,
+    fontFamily: "Pretendard-SemiBold",
+    lineHeight: 24,
+    color: "#222222",
+  },
 });

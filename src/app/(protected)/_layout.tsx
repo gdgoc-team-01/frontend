@@ -5,6 +5,7 @@ export default function ProtectedLayout() {
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="notifications" options={{ headerShown: false }} />
+      <Stack.Screen name="chats/[roomid]" options={{ headerShown: false }} />
 
       <Stack.Screen
         name="posts/create"

@@ -1,10 +1,8 @@
-import { useAuthStore } from "@/stores/isLoggedInStore";
 import { useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import AuthButton from "../components/AuthButton";
 import AuthStepLayout from "../components/AuthStepLayout";
 import LoginField from "../components/LoginField";
-import { mockUser } from "../mocks/auth";
 
 export default function NicknameScreen() {
   // Figma's sample suggestion; replace with approved nickname suggestions later.
@@ -12,13 +10,12 @@ export default function NicknameScreen() {
   const [error, setError] = useState<string | null>(null);
   const nicknameLength = [...nickname.trim()].length;
   const canSubmit = nicknameLength > 0 && nicknameLength <= 12;
-  const isLoggedIn = useAuthStore((state) => state.setAuthenticated);
 
   function handleSubmit() {
     if (!canSubmit) return;
     Keyboard.dismiss();
     // No fabricated user/session: account creation awaits the approved auth API.
-    isLoggedIn(mockUser);
+    setError("회원가입 기능을 준비 중이에요. 잠시 후 다시 시도해 주세요.");
   }
 
   return (

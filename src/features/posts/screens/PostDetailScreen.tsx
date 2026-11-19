@@ -1,6 +1,7 @@
 import { usePostStore } from "@/stores/postStore";
-import { Link } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { formatSeoulDateTime } from "@/utils/dateTime";
+import { useRouter } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import PostDetailActions from "../components/PostDetailActions";
 import PostDetailHeader from "../components/PostDetailHeader";
@@ -19,13 +20,20 @@ export default function PostDetailScreen({
 }: {
   postId: string | undefined;
 }) {
+  const router = useRouter();
   const post = usePostStore((state) =>
     state.posts.find((item) => item.id === postId),
   );
+
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(protected)/(tabs)/posts");
+  };
+
   if (!post) {
     return (
       <SafeAreaView style={styles.screen}>
-        <PostDetailHeader />
+        <PostDetailHeader onBack={goBack} />
         <ScrollView
           scrollEnabled={false}
           contentContainerStyle={styles.emptyContent}
@@ -33,16 +41,32 @@ export default function PostDetailScreen({
           <Text accessibilityRole="header" style={styles.heading}>
             게시글을 찾을 수 없습니다
           </Text>
-          <Link dismissTo href="/(protected)/(tabs)/posts" style={styles.link}>
-            목록으로 돌아가기
-          </Link>
+          <Pressable
+            accessibilityRole="button"
+            onPress={goBack}
+            style={styles.backButton}
+          >
+            <Text style={styles.backText}>뒤로가기</Text>
+          </Pressable>
         </ScrollView>
       </SafeAreaView>
     );
   }
+
+  const publishedAt = formatSeoulDateTime(post.createdAt);
+  const eventTime =
+    post.kind === "lost"
+      ? [
+          formatSeoulDateTime(post.time.lastSeenAt),
+          formatSeoulDateTime(post.time.noticedMissingAt),
+        ]
+          .filter(Boolean)
+          .join(" ~ ")
+      : formatSeoulDateTime(post.time.foundAt);
+
   return (
     <SafeAreaView style={styles.screen}>
-      <PostDetailHeader />
+      <PostDetailHeader onBack={goBack} />
       <ScrollView
         scrollEnabled={false}
         style={styles.scroll}
@@ -56,7 +80,9 @@ export default function PostDetailScreen({
             <Text accessibilityRole="header" style={styles.heading}>
               {post.title}
             </Text>
-            <Text style={styles.note}>게시시각 정보가 없습니다.</Text>
+            <Text style={styles.note}>
+              {publishedAt || "게시시각 정보가 없습니다."}
+            </Text>
           </View>
 
           <View style={styles.infoWrapper}>
@@ -68,11 +94,7 @@ export default function PostDetailScreen({
             <View style={styles.infoRow}>
               <Text style={styles.label}>시각</Text>
               <View style={styles.divider} />
-              <Text style={styles.value}>
-                {post.kind === "lost"
-                  ? post.time.lastSeenLabel
-                  : post.time.foundAtLabel}
-              </Text>
+              <Text style={styles.value}>{eventTime || "시각 정보 없음"}</Text>
             </View>
           </View>
           <Text style={styles.body}>
@@ -109,7 +131,8 @@ const styles = StyleSheet.create({
   value: { flex: 1, color: "#151212", fontSize: 16 },
   body: { color: "#222222", fontSize: 16, fontWeight: 500 },
   note: { color: "#797979", fontSize: 14, fontWeight: 500 },
-  link: { color: "#174EA6", fontSize: 16, paddingVertical: 14, minHeight: 48 },
+  backButton: { paddingVertical: 14, minHeight: 48 },
+  backText: { color: "#174EA6", fontSize: 16 },
   titleWrapper: { gap: 8 },
   infoWrapper: { gap: 8 },
 });

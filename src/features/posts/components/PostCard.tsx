@@ -1,9 +1,20 @@
 import Icon from "@/components/Icon";
+import { formatSeoulTime } from "@/utils/dateTime";
 import { Link } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { postFilterLabels, postKindLabels, type PublicPost } from "../types";
+import {
+  postFilterLabels,
+  postKindLabels,
+  zoneColors,
+  zoneFilterLabels,
+  type PublicPost,
+} from "../types";
 
 export default function PostCard({ post }: { post: PublicPost }) {
+  const eventTime = formatSeoulTime(
+    post.kind === "lost" ? post.time.lastSeenAt : post.time.foundAt,
+  );
+
   return (
     <Link href={{ pathname: "/posts/[id]", params: { id: post.id } }} asChild>
       <Pressable
@@ -19,6 +30,7 @@ export default function PostCard({ post }: { post: PublicPost }) {
           <View style={styles.infoWrapper}>
             <View style={styles.info}>
               <Text style={styles.name}>{post.title}</Text>
+
               <Text style={styles.description}>{post.description}</Text>
             </View>
             <View style={styles.arrow}>
@@ -30,12 +42,20 @@ export default function PostCard({ post }: { post: PublicPost }) {
           </View>
 
           <View style={styles.additionalInfoRow}>
-            <Text style={styles.additionalInfo}>{post.zoneLabel}</Text>
+            <View style={styles.zoneRow}>
+              <View
+                style={[
+                  styles.zoneColor,
+                  { backgroundColor: zoneColors[post.zoneLabel] },
+                ]}
+              />
+              <Text style={styles.additionalInfo}>
+                {zoneFilterLabels[post.zoneLabel]}
+              </Text>
+            </View>
             <View style={styles.additionalInfoDivider} />
             <Text style={styles.additionalInfo}>
-              {post.kind === "lost"
-                ? post.time.lastSeenLabel
-                : post.time.foundAtLabel}
+              {eventTime || "시각 정보 없음"}
             </Text>
             <View style={styles.additionalInfoDivider} />
             <Text style={styles.additionalInfo}>
@@ -68,4 +88,14 @@ const styles = StyleSheet.create({
   additionalInfoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   additionalInfoDivider: { width: 1, height: 12, backgroundColor: "#797979" },
   additionalInfo: { fontSize: 12, fontWeight: 400, color: "#797979" },
+  zoneColor: {
+    width: 10,
+    height: 10,
+    borderRadius: 10,
+  },
+  zoneRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
 });

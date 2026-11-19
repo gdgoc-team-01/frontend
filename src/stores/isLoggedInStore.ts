@@ -17,7 +17,7 @@ type AuthState = {
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
-  status: false,
+  status: true,
   user: null,
 
   setAuthenticated: (user) =>

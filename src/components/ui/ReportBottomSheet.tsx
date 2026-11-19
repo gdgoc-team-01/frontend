@@ -14,6 +14,7 @@ type ReportBottomSheetProps = {
   onClose: () => void;
   // The caller owns the report flow; no backend contract is assumed here.
   onReport?: () => void;
+  bottomPadding?: number;
 };
 
 const snapPoints = ["20%"];
@@ -22,6 +23,7 @@ export default function ReportBottomSheet({
   visible,
   onClose,
   onReport,
+  bottomPadding,
 }: ReportBottomSheetProps) {
   const insets = useSafeAreaInsets();
   const [showUnavailableMessage, setShowUnavailableMessage] = useState(false);
@@ -56,7 +58,7 @@ export default function ReportBottomSheet({
           handleIndicatorStyle={styles.handle}
         >
           <BottomSheetView
-            style={[styles.content, { paddingBottom: insets.bottom + 16 }]}
+            style={[styles.content, { paddingBottom: bottomPadding ?? insets.bottom + 16 }]}
           >
             <Pressable
               accessibilityRole="button"

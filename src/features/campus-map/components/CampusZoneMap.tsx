@@ -14,12 +14,12 @@ import {
   getZoneMapRenderCenter,
   projectZoneMapPoint,
   zoneMapButtons,
-  type MapSize,
   type MapFrame,
+  type MapSize,
   type ZoneMapCamera,
 } from "../utils/zoneMapCamera";
 
-const BADGE_SIZE = 36;
+const BADGE_SIZE = 40;
 const FRAME_BORDER_WIDTH = 1;
 
 type CampusZoneMapProps = {
@@ -115,11 +115,17 @@ export default function CampusZoneMap({
   const camera = useSharedValue(getZoneMapCamera(selectedZone));
 
   useEffect(() => {
-    camera.value = withTiming(getZoneMapCamera(selectedZone), { duration: 300 });
+    camera.value = withTiming(getZoneMapCamera(selectedZone), {
+      duration: 300,
+    });
   }, [selectedZone, camera]);
 
   const mapStyle = useAnimatedStyle(() => {
-    const offset = projectZoneMapPoint({ x: 0.5, y: 0.5 }, mapSize, camera.value);
+    const offset = projectZoneMapPoint(
+      { x: 0.5, y: 0.5 },
+      mapSize,
+      camera.value,
+    );
     const center = getZoneMapRenderCenter(
       overviewFrame,
       size,
@@ -177,7 +183,9 @@ export default function CampusZoneMap({
             />
           </Animated.View>
           {zoneMapButtons
-            .filter(({ zone }) => selectedZone === null || selectedZone === zone)
+            .filter(
+              ({ zone }) => selectedZone === null || selectedZone === zone,
+            )
             .map((button) => (
               <ZoneCountButton
                 key={button.zone}
@@ -228,8 +236,7 @@ const styles = StyleSheet.create({
   selectedButton: { backgroundColor: "#E60000" },
   zoneText: {
     fontFamily: "Pretendard-SemiBold",
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 16,
     color: "#797979",
   },
   selectedText: { color: "#FFFFFF" },

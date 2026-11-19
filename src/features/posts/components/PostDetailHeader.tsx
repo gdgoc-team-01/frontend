@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-export default function PostDetailHeader() {
+export default function PostDetailHeader({ onBack }: { onBack: () => void }) {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -13,12 +13,14 @@ export default function PostDetailHeader() {
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="게시글 목록으로 돌아가기"
-          onPress={() => router.dismissTo("/(protected)/(tabs)/posts")}
+          accessibilityLabel="뒤로가기"
+          onPress={onBack}
           style={styles.button}
         >
           <Icon
             source={require("../../../assets/upper-bar-icons/back-icon.svg")}
+            size={22}
+            boxSize={24}
           />
         </Pressable>
         <View style={styles.actions}>
@@ -30,6 +32,8 @@ export default function PostDetailHeader() {
           >
             <Icon
               source={require("../../../assets/upper-bar-icons/home-icon.svg")}
+              size={22}
+              boxSize={24}
             />
           </Pressable>
           <Pressable
@@ -41,6 +45,8 @@ export default function PostDetailHeader() {
           >
             <Icon
               source={require("../../../assets/upper-bar-icons/dot-icon.svg")}
+              size={22}
+              boxSize={24}
             />
           </Pressable>
         </View>
@@ -58,13 +64,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 20,
   },
-  actions: { flexDirection: "row", gap: 4 },
+  actions: { flexDirection: "row", gap: 12 },
   button: {
-    width: 48,
-    height: 48,
     alignItems: "center",
     justifyContent: "center",
   },
