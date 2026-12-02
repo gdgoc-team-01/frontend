@@ -2,41 +2,33 @@
 
 ## Current Goal
 
-피그마 기준으로 인증·홈 지도·알림·채팅 UI를 구현하고 있다. 최근 작업은 채팅 목록/채팅방 분리 및 읽음 배지 처리이며, 2026-11-17 현재 사용자가 추가한 Zustand 읽음 상태까지 반영해 인계한다.
+호반우레이더의 Expo UI를 로컬 목 데이터로 개발 중이다. 가장 최근 작업은 마이페이지 알림 설정 화면을 피그마 시안에 맞추는 것이다.
 
 ## Completed
 
-- 라우팅: `src/app/(auth)/`에 index/login/verify/nickname, `(protected)/`에 탭·게시글·notifications·chats/[roomid].tsx. 방 파라미터 키는 `roomid`, 화면 prop은 `roomId`.
-- 인증 UI: `src/features/auth/`에 진입·로그인·인증코드·닉네임 화면과 공통 컴포넌트. Pretendard Regular/Medium/SemiBold 로드. 인증코드는 숫자 최대 6자리, 6자리에서 완료 활성화. 3분 타이머·만료 UI. 인증 화면 ScrollView 제거, KeyboardAvoidingView 유지.
-- 홈: 지도 버튼 36, 숫자 12. 약 1.86배 확대, 초기 선택 시트 위 중앙보다 24 아래로 이동. 지도 크기는 시트와 독립; 시트를 위로 올리면 고정, 초기 높이보다 아래로 내리면 중심 이동. 테두리 투명. `zoneMapCamera.ts`와 관련 테스트 참고.
-- 알림: 홈 우상단 버튼 항상 표시. `NotificationScreen.tsx`에서 뒤로가기·목 목록·읽음 표시. 제목 1줄/내용 2줄 말줄임표. 알림의 postId로 게시글 상세 이동(sample2/sample4).
-- 채팅: `src/features/chat/screen/ChatScreen.tsx`는 목록, `ChatRoomScreen.tsx`는 방. ChatCard·ChatRoomCard·ChatMessageGroup·ChatComposer 구현. 전체/찾아요/주웠어요 필터, 배지, 날짜/시간·연속 메시지 묶기, 입력/더보기 UI. 원본 에셋은 `src/assets/chat/`.
-- 최신 사용자 변경: 목록은 `src/stores/messageStore.ts`의 `useChatStore`를 읽고 `openChatRoom`에서 `markAsRead(roomId)` 후 이동한다. 이전 useState 구현으로 되돌리지 말 것.
-- .gitignore에 환경변수(예제 제외), 캐시·로그·테스트 결과·로컬 임시 파일 제외 규칙 추가.
+- 게시글 탭 작성 버튼은 `/posts/createPost`로 이동한다. `PostCreateScreen.tsx`에서 분실·습득을 전환하며 입력을 유형별로 유지한다. 게시글 목록은 제목 검색, 유형·구역 필터, 시각 정렬을 지원한다.
+- 홈은 `/posts/match?kind=lost|found`로 이동한다. `AIMatchingScreen.tsx`에 시각·지도·상세 입력, 목 후보, 검토, 등록 완료 단계가 있다. 이 흐름의 등록은 `postStore`에 글을 추가한다.
+- `src/stores/postStore.ts`에서 게시글을 `incomplete`와 `completed`로 관리한다. `completePost`는 분실 글에 `finderId`, 습득 글에 `ownerId`를 저장한다. 완료 예시는 기존 `src/features/posts/mocks/posts.ts`에 있다.
+- 마이페이지의 **찾은 물건**과 **돌려준 물건**은 기존 목록 화면을 재사용한다. `src/features/mypage/postCollections.ts`의 `recoveredPostIds`, `returnedPostIds`로 데이터를 받는다. 워킹트리의 `src/features/mypage/mock/myInfo.ts`에는 현재 두 필드 모두 `sample6`이 들어 있다.
+- 마이페이지 **알림 설정**은 `/mypage/notification-settings`로 열린다. `src/features/mypage/screen/NotificationSettingsScreen.tsx`에 화면 상태로 동작하는 임시 매칭 알림 토글이 있다. 샘플 채팅방 두 개는 기존 샘플 게시글에 연결했다.
 
 ## Decisions
 
-- Figma: https://www.figma.com/design/YC4MjBP3axouNwYqccBmAA/High5-Team01_Fetch ; Feedback 페이지 261:9782. 채팅 목록 267:18080, 방 입력 전/후 267:17884/267:17852.
-- 새 화면 내부 padding/margin은 고정값 사용. inset으로 변동 패딩 계산하지 않는다. SafeAreaView 유지. 사용자 스타일 수정이 잦으므로 대상 파일을 다시 읽고 보존한다.
-- 채팅 목록과 방의 이름/책임을 유지한다. 채팅 types 및 mocks는 FE UI 모델이며 확정 BE 계약이 아니다.
-- 실제 메시지 전송·사진 첨부·신고·인증/메일 API는 미연결. 전송 실패 시 작성 내용 보존.
+- 알림 설정은 UI만 작업한다. 실제 알림 설정 저장, 푸시 권한, API 연동은 범위 밖이다.
+- 게시글 완료 상태는 기존 `postStore`를 사용한다. 게시글 이력 화면의 데이터 연결은 사용자에 맡기며, 예시 데이터는 기존 목 파일 안에서 관리한다.
+- 기존 UI의 패딩·마진 규칙과 사용자 작업을 보존한다. 브랜치에 미커밋·미추적 변경이 많으므로 수정 전 대상 파일을 읽는다.
 
 ## Remaining
 
-1. `NicknameScreen.tsx`의 존재하지 않는 `mockUser` import 정리.
-2. Zustand 읽음 처리의 복귀/필터 전환 동작을 기기에서 확인. 현재 스토어는 메모리 상태라 재시작 시 초기화되며 원본 mockChatRooms는 바뀌지 않는다.
-3. ChatRoomScreen은 아직 mockChatRooms/mockMessages를 직접 읽는다. 목록 스토어와의 상태 공유, 메시지/읽음 API·영속성은 별도 작업이다. messageStore에 채팅 타입이 중복 선언되어 있음.
-4. 채팅 목 postId(post-1/post-2)는 게시글 목(sample*)과 불일치하여 물품 상세가 없을 수 있다.
-5. 실제 인증·데이터 연결, 기기 QA. 안드로이드 시스템 바 숨김 요청은 중단되어 미구현.
+1. 알림 설정 시안을 확인하고 임시 UI를 조정한다.
+2. 작성한 게시글의 완료 버튼은 비활성 상태다. 게시글 탭 작성 화면은 완료 화면만 표시하며 저장과 사전 매칭 연결이 남아 있다. 홈의 목 매칭 후보는 현재 구역 기준으로 표시한다.
+3. 알림 설정과 게시글 이력의 진입·복귀, 검색·필터, 채팅 읽음 동작은 기기에서 확인한다.
 
 ## Issues
 
-- 인계 시 `npx tsc --noEmit` 실패: NicknameScreen.tsx:7, mocks/auth.ts에 mockUser export 없음(현재 빈 파일).
-- 사용자 테스트용 인증 스토어는 `status: true, user: null`. 임의로 인증 정책을 바꾸지 말 것.
-- app.json 스플래시 image는 SVG; PNG 전환 및 네이티브 빌드 확인 필요.
-- 집중 테스트: chatPresentation 6 + zoneMapCamera 9 + verificationTime 3 = 18개 통과. diff 검사 통과. 웹 export는 각 구현 직후 통과했지만 이후 사용자 변경 전체/실기기/lint는 미검증.
-- 변경·미추적 파일 다수. README 변경도 사용자 작업이므로 보존. 커밋/푸시하지 않았다.
+- 2026-11-26 최신 [피그마 프레임 267:18121](https://www.figma.com/design/YC4MjBP3axouNwYqccBmAA/High5-Team01_Fetch?node-id=267-18121)은 웹 요청에서 403을 반환했다. 로컬 피그마 MCP는 OAuth로 표시됐으나 시작 시 30초 후 시간 초과됐다. 시안은 미확인이다.
+- 타입 검사와 diff 검사 통과. 전체 테스트는 28개 중 27개 통과. 기존 `src/features/campus-map/utils/mapCoordinates.test.mjs:40`은 지도 경계 바깥 좌표를 기대하지만 현재 구현은 좌표를 제한한다.
 
 ## Next Action
 
-새 대화에서 $resume-work 후 NicknameScreen.tsx와 빈 mocks/auth.ts를 확인하고 mockUser 타입 오류부터 해결한다.
+최신 피그마 프레임을 다시 열어 알림 설정 구성을 확인하고, 열람이 어려우면 해당 프레임의 스크린샷을 받아 `NotificationSettingsScreen.tsx`에 반영한다.

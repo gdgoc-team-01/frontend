@@ -1,29 +1,59 @@
 import PostFilterTabs from "@/components/ui/PostFilterTabs";
 import { postFilterLabels, type PostFilter } from "@/features/posts/types";
-import { useChatStore } from "@/stores/messageStore";
+import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Button,
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import ChatCard from "../components/ChatCard";
+import { useChatRoomsQuery } from "../hooks/useChatRoomsQuery";
 
 export default function ChatScreen() {
   const router = useRouter();
   const [filter, setFilter] = useState<PostFilter>("all");
-  const chatRooms = useChatStore((state) => state.chatRooms);
-  const markAsRead = useChatStore((state) => state.markAsRead);
-  const rooms = chatRooms.filter(
+  const { data, error, isFetching, isError, isPending, refetch } =
+    useChatRoomsQuery();
+  const needsLogin = isAxiosError(error) && error.response?.status === 401;
+  const rooms = (needsLogin ? [] : (data ?? [])).filter(
     (room) => filter === "all" || room.postKind === filter,
   );
 
   function openChatRoom(roomId: string) {
-    markAsRead(roomId);
     router.push({
       pathname: "/(protected)/chats/[roomid]",
       params: { roomid: roomId },
     });
   }
+
+  const emptyContent =
+    !data && (isPending || isFetching) ? (
+      <ActivityIndicator accessibilityLabel="채팅방 목록 불러오는 중" />
+    ) : isError ? (
+      <>
+        <Text accessibilityRole="alert" style={styles.emptyText}>
+          {needsLogin
+            ? "로그인한 뒤 채팅방을 확인해 주세요."
+            : "채팅방 목록을 불러오지 못했어요."}
+        </Text>
+        {needsLogin ? null : (
+          <Button title="다시 시도" onPress={() => void refetch()} />
+        )}
+      </>
+    ) : (
+      <Text style={styles.emptyText}>
+        {filter === "all"
+          ? "아직 대화 중인 채팅방이 없어요."
+          : `${postFilterLabels[filter]} 채팅방이 아직 없어요.`}
+      </Text>
+    );
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -47,13 +77,7 @@ export default function ChatScreen() {
         renderItem={({ item }) => (
           <ChatCard room={item} onPress={() => openChatRoom(item.id)} />
         )}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>
-            {filter === "all"
-              ? "아직 대화 중인 채팅방이 없어요."
-              : `${postFilterLabels[filter]} 채팅방이 아직 없어요.`}
-          </Text>
-        }
+        ListEmptyComponent={emptyContent}
       />
     </SafeAreaView>
   );

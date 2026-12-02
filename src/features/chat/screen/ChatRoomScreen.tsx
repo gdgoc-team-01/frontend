@@ -1,15 +1,16 @@
 import Icon from "@/components/Icon";
 import ReportBottomSheet from "@/components/ui/ReportBottomSheet";
-import {
-  CURRENT_USER_ID,
-  mockChatRooms,
-  mockMessages,
-} from "@/features/chat/mocks/chats";
-import { usePostStore } from "@/stores/postStore";
+import { usePostQuery } from "@/features/posts/hooks/usePostQuery";
+import { isMockApiEnabled } from "@/lib/apiMode";
+import { previewUserId } from "@/lib/mocks/previewData";
+import { CURRENT_USER_ID, useChatStore } from "@/stores/messageStore";
 import { formatSeoulTime } from "@/utils/dateTime";
+import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Button,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -22,6 +23,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import ChatComposer from "../components/ChatComposer";
 import ChatMessageGroup from "../components/ChatMessageGroup";
 import ChatRoomCard from "../components/ChatRoomCard";
+import { useChatMessagesQuery } from "../hooks/useChatMessagesQuery";
+import { useChatRoomsQuery } from "../hooks/useChatRoomsQuery";
 import {
   groupChatMessages,
   type ChatMessageGroup as MessageGroup,
@@ -33,24 +36,50 @@ export default function ChatRoomScreen({ roomId }: ChatRoomScreenProps) {
   const router = useRouter();
   const listRef = useRef<FlatList<MessageGroup>>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const room = mockChatRooms.find((item) => item.id === roomId);
-  const post = usePostStore((state) =>
-    state.posts.find((item) => item.id === room?.postId),
+  const localRoom = useChatStore((state) =>
+    state.chatRooms.find((item) => item.id === roomId),
   );
+  const shouldLoadRoom = !!roomId && !localRoom;
+  const { data, error, isError, isFetching, isPending, refetch } = useChatRoomsQuery(shouldLoadRoom);
+  const needsLogin = isAxiosError(error) && error.response?.status === 401;
+  const room = localRoom ?? (needsLogin ? undefined : data?.find((item) => item.id === roomId));
+  const { data: post } = usePostQuery(room?.postId);
+  const localMessages = useChatStore((state) => state.messages);
+  const messagesQuery = useChatMessagesQuery(localRoom ? undefined : room?.id);
+  const messageErrorStatus = isAxiosError(messagesQuery.error)
+    ? messagesQuery.error.response?.status
+    : undefined;
+  const messageAccessBlocked =
+    messageErrorStatus === 401 || messageErrorStatus === 403 || messageErrorStatus === 404;
+  const remoteMessages = messageAccessBlocked ? undefined : messagesQuery.data;
   const groups = useMemo(
     () =>
       groupChatMessages(
-        roomId
-          ? mockMessages.filter((message) => message.roomId === roomId)
-          : [],
+        localRoom
+          ? localMessages.filter((message) => message.roomId === localRoom.id)
+          : remoteMessages ?? [],
       ),
-    [roomId],
+    [localRoom, localMessages, remoteMessages],
   );
   const eventTime = post &&
     formatSeoulTime(post.kind === "lost" ? post.time.lastSeenAt : post.time.foundAt);
   const postSubtitle = post
     ? `${eventTime || "시각 정보 없음"} • ${post.zoneLabel.replace("zone", "")}구역`
     : "시간·장소 정보 없음";
+  const emptyMessagesContent = !localRoom && (messagesQuery.isPending || messagesQuery.isFetching) ? (
+    <ActivityIndicator accessibilityLabel="메시지 불러오는 중" />
+  ) : !localRoom && messagesQuery.isError ? (
+    <>
+      <Text accessibilityRole="alert" style={styles.emptyText}>
+        {messageErrorStatus === 401
+          ? "로그인한 뒤 메시지를 확인해 주세요."
+          : "메시지를 불러오지 못했어요."}
+      </Text>
+      <Button title="다시 시도" onPress={() => void messagesQuery.refetch()} />
+    </>
+  ) : (
+    <Text style={styles.emptyText}>아직 주고받은 메시지가 없어요.</Text>
+  );
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -123,16 +152,14 @@ export default function ChatRoomScreen({ roomId }: ChatRoomScreenProps) {
               renderItem={({ item }) => (
                 <ChatMessageGroup
                   group={item}
-                  sentByMe={item.senderId === CURRENT_USER_ID}
+                  sentByMe={localRoom
+                    ? item.senderId === CURRENT_USER_ID
+                    : isMockApiEnabled ? item.senderId === previewUserId : undefined}
                 />
               )}
-              ListEmptyComponent={
-                <Text style={styles.emptyText}>
-                  아직 주고받은 메시지가 없어요.
-                </Text>
-              }
+              ListEmptyComponent={emptyMessagesContent}
             />
-            <ChatComposer key={room.id} />
+            {localRoom && <ChatComposer key={room.id} />}
           </KeyboardAvoidingView>
           <ReportBottomSheet
             visible={menuOpen}
@@ -142,7 +169,18 @@ export default function ChatRoomScreen({ roomId }: ChatRoomScreenProps) {
         </>
       ) : (
         <View style={styles.emptyContent}>
-          <Text style={styles.emptyText}>채팅방을 찾을 수 없어요.</Text>
+          {shouldLoadRoom && (isFetching || isPending) ? (
+            <ActivityIndicator accessibilityLabel="채팅방 불러오는 중" />
+          ) : shouldLoadRoom && isError ? (
+            <>
+              <Text accessibilityRole="alert" style={styles.emptyText}>
+                {needsLogin ? "로그인한 뒤 채팅방을 확인해 주세요." : "채팅방을 불러오지 못했어요."}
+              </Text>
+              <Button title="다시 시도" onPress={() => void refetch()} />
+            </>
+          ) : (
+            <Text style={styles.emptyText}>채팅방을 찾을 수 없어요.</Text>
+          )}
         </View>
       )}
     </SafeAreaView>

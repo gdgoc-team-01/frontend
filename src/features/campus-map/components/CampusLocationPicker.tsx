@@ -1,44 +1,76 @@
+import { zoneFilterLabels, type ZoneLabel } from "@/features/posts/types";
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedReaction } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { campusNamedRegions } from "../data/campusMapRegionData";
+import { campusZonePolygons } from "../data/campusZoneData";
 import useCampusMapPan from "../hooks/useCampusMapPan";
-import { MAP_HEIGHT, MAP_WIDTH } from "../utils/mapCoordinates";
-import { findRegionName } from "../utils/regionLookup";
+import { MAP_HEIGHT, MAP_WIDTH, type MapPoint } from "../utils/mapCoordinates";
+import { findCampusBuildingName, findCampusZone } from "../utils/regionLookup";
 
-export default function CampusLocationPicker() {
+type LocationLabel = { zone: ZoneLabel | null; regionName: string | null };
+type SelectedLocation = { point: MapPoint; zone: ZoneLabel; name?: string };
+
+type CampusLocationPickerProps = {
+  initialPoint?: MapPoint;
+  renderFooter?: (selection: LocationLabel & {
+    getSelection: () => SelectedLocation | null;
+  }) => ReactNode;
+};
+
+function readLocationLabel(point: MapPoint): LocationLabel {
+  "worklet";
+  const area = findCampusZone(point, campusZonePolygons);
+  return {
+    zone: area?.zone ?? null,
+    regionName: area ? findCampusBuildingName(point, area.buildings) : null,
+  };
+}
+
+export default function CampusLocationPicker({
+  initialPoint,
+  renderFooter,
+}: CampusLocationPickerProps) {
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  const [regionName, setRegionName] = useState<string | null>(() =>
-    findRegionName({ x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 }, campusNamedRegions),
+  const [location, setLocation] = useState(() =>
+    readLocationLabel(initialPoint ?? { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 }),
   );
   const displayScale = Math.min(
     viewport.width / MAP_WIDTH,
     viewport.height / MAP_HEIGHT,
   );
-  const { center, gesture, animatedMapStyle, moveMap } = useCampusMapPan(displayScale);
+  const { center, gesture, animatedMapStyle, moveMap } = useCampusMapPan(
+    displayScale,
+    initialPoint,
+  );
 
   useAnimatedReaction(
     () => {
       "worklet";
-      return findRegionName(center.value, campusNamedRegions);
+      return readLocationLabel(center.value);
     },
-    (nextName, previousName) => {
+    (next, previous) => {
       "worklet";
-      if (nextName !== previousName) scheduleOnRN(setRegionName, nextName);
+      if (next.zone !== previous?.zone || next.regionName !== previous?.regionName) {
+        scheduleOnRN(setLocation, next);
+      }
     },
   );
 
   return (
     <View style={styles.screen}>
-      <View style={styles.locationInfo}>
-        <Text style={styles.locationLabel}>선택한 장소</Text>
-        <Text accessibilityLiveRegion="polite" style={styles.locationName}>
-          {regionName ?? "장소 정보가 없습니다"}
-        </Text>
-      </View>
+      {!renderFooter && (
+        <View style={styles.locationInfo}>
+          <Text style={styles.locationLabel}>선택한 장소</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.locationName}>
+            {location.zone
+              ? location.regionName ?? zoneFilterLabels[location.zone]
+              : "선택할 수 있는 구역이 아니에요"}
+          </Text>
+        </View>
+      )}
       <GestureDetector gesture={gesture} touchAction="none">
         <View
           style={styles.container}
@@ -92,6 +124,14 @@ export default function CampusLocationPicker() {
           </View>
         </View>
       </GestureDetector>
+      {renderFooter?.({
+        ...location,
+        getSelection: () => {
+          const point = center.get();
+          const { zone, regionName } = readLocationLabel(point);
+          return zone ? { point, zone, name: regionName ?? undefined } : null;
+        },
+      })}
     </View>
   );
 }

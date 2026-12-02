@@ -13,9 +13,12 @@ import {
   type MapPoint,
 } from "../utils/mapCoordinates";
 
-export default function useCampusMapPan(displayScale: number) {
+export default function useCampusMapPan(
+  displayScale: number,
+  initialCenter?: MapPoint,
+) {
   // The SVG coordinate directly under the fixed marker, not a screen offset.
-  const center = useSharedValue<MapPoint>({
+  const center = useSharedValue<MapPoint>(initialCenter ?? {
     x: MAP_WIDTH / 2,
     y: MAP_HEIGHT / 2,
   });

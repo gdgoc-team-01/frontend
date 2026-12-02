@@ -1,10 +1,22 @@
-import renderPostCreateScreen from "@/features/posts/screens/PostCreateScreen";
-import { useLocalSearchParams } from "expo-router";
+import PostCreateScreen from "@/features/posts/screens/PostCreateScreen";
+import { Redirect, useLocalSearchParams } from "expo-router";
 
 export default function PostCreateRoute() {
-  const { kind } = useLocalSearchParams<{ kind?: string | string[] }>();
+  const { kind, matchingAttemptId } = useLocalSearchParams<{
+    kind?: string | string[];
+    matchingAttemptId?: string | string[];
+  }>();
 
-  if (kind !== "found" && kind !== "lost") return null;
+  if (kind !== "found" && kind !== "lost") {
+    return <Redirect href="/(protected)/(tabs)/posts" />;
+  }
 
-  return renderPostCreateScreen(kind);
+  const attemptId = typeof matchingAttemptId === "string" ? matchingAttemptId : undefined;
+  return (
+    <PostCreateScreen
+      key={`${kind}:${attemptId ?? ""}`}
+      postKind={kind}
+      matchingAttemptId={attemptId}
+    />
+  );
 }

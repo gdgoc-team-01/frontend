@@ -12,11 +12,16 @@ import {
 } from "../types";
 import PostCard from "./PostCard";
 
+const sortLabels = { newest: "최신순", oldest: "오래된순" };
+type SortOrder = keyof typeof sortLabels;
+const sortOrders: readonly SortOrder[] = ["newest", "oldest"];
+
 type PostListSectionProps = {
   posts: readonly PublicPost[];
   variant?: "screen" | "bottom-sheet";
   header?: ReactElement;
   showPosts?: boolean;
+  showTypeFilter?: boolean;
   emptyMessage?: string;
 };
 
@@ -25,21 +30,25 @@ export default function PostListSection({
   variant = "screen",
   header,
   showPosts = true,
+  showTypeFilter = true,
   emptyMessage,
 }: PostListSectionProps) {
   const [filter, setFilter] = useState<PostFilter>("all");
   const [zoneFilter, setZoneFilter] = useState<ZoneFilter>("all");
-  const [isZoneFilterOpen, setIsZoneFilterOpen] = useState(false);
-  const [newestFirst, setNewestFirst] = useState(true);
+  const [openFilter, setOpenFilter] = useState<"zone" | "sort" | null>(null);
+  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  const [sortButtonLeft, setSortButtonLeft] = useState(0);
   const isScreen = variant === "screen";
-  const sortLabel = newestFirst ? "최신순" : "오래된순";
+  const activeFilter = showTypeFilter ? filter : "all";
+  const newestFirst = sortOrder === "newest";
+  const sortLabel = sortLabels[sortOrder];
 
   //게시물 정렬 함수
   const filteredPosts = useMemo(() => {
     if (!showPosts) return [];
     const matchingPosts = posts.filter(
       (post) =>
-        (filter === "all" || post.kind === filter) &&
+        (activeFilter === "all" || post.kind === activeFilter) &&
         (!isScreen || zoneFilter === "all" || post.zoneLabel === zoneFilter),
     );
     if (!isScreen) return matchingPosts;
@@ -53,12 +62,13 @@ export default function PostListSection({
       if (firstOrder === secondOrder) return 0;
       return newestFirst ? secondOrder - firstOrder : firstOrder - secondOrder;
     });
-  }, [posts, filter, isScreen, newestFirst, showPosts, zoneFilter]);
+  }, [posts, activeFilter, isScreen, newestFirst, showPosts, zoneFilter]);
 
   //필터링 탭 함수
-  const filterTabs = showPosts ? (
-    <PostFilterTabs value={filter} onChange={setFilter} />
-  ) : null;
+  const filterTabs =
+    showPosts && showTypeFilter ? (
+      <PostFilterTabs value={filter} onChange={setFilter} />
+    ) : null;
   const listProps = {
     data: filteredPosts,
     keyExtractor: (post: PublicPost) => post.id,
@@ -100,8 +110,10 @@ export default function PostListSection({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`구역 필터, ${zoneFilterLabels[zoneFilter]}`}
-            accessibilityState={{ expanded: isZoneFilterOpen }}
-            onPress={() => setIsZoneFilterOpen((open) => !open)}
+            accessibilityState={{ expanded: openFilter === "zone" }}
+            onPress={() =>
+              setOpenFilter((open) => (open === "zone" ? null : "zone"))
+            }
             style={styles.filterButton}
           >
             <View style={styles.zoneRow}>
@@ -125,13 +137,22 @@ export default function PostListSection({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`게시글 정렬, ${sortLabel}`}
-            accessibilityHint={
-              newestFirst ? "오래된순으로 바꿉니다." : "최신순으로 바꿉니다."
+            accessibilityState={{ expanded: openFilter === "sort" }}
+            onLayout={({ nativeEvent }) =>
+              setSortButtonLeft(nativeEvent.layout.x)
             }
-            onPress={() => setNewestFirst((current) => !current)}
+            onPress={() =>
+              setOpenFilter((open) => (open === "sort" ? null : "sort"))
+            }
             style={styles.filterButton}
           >
-            <Text style={styles.filterText}>{sortLabel}</Text>
+            <Text
+              adjustsFontSizeToFit
+              numberOfLines={1}
+              style={[styles.filterText, styles.sortLabel]}
+            >
+              {sortLabel}
+            </Text>
             <Icon
               source={require("../../../assets/upper-bar-icons/under-icon.svg")}
               size={12}
@@ -142,8 +163,8 @@ export default function PostListSection({
       )}
       <View style={styles.listContainer}>
         <FlatList {...listProps} ListHeaderComponent={header} />
-        {showPosts && isZoneFilterOpen && (
-          <View style={styles.zoneMenu}>
+        {showPosts && openFilter === "zone" && (
+          <View style={styles.filterMenu}>
             {zoneFilters.map((zone) => {
               const selected = zoneFilter === zone;
               return (
@@ -153,9 +174,9 @@ export default function PostListSection({
                   accessibilityState={{ selected }}
                   onPress={() => {
                     setZoneFilter(zone);
-                    setIsZoneFilterOpen(false);
+                    setOpenFilter(null);
                   }}
-                  style={[styles.filterButton, selected && styles.selectedZone]}
+                  style={styles.filterButton}
                 >
                   <View style={styles.zoneRow}>
                     <View
@@ -164,18 +185,31 @@ export default function PostListSection({
                         { backgroundColor: zoneColors[zone] },
                       ]}
                     />
-                    <Text
-                      style={[
-                        styles.filterText,
-                        selected && styles.selectedZoneText,
-                      ]}
-                    >
+                    <Text style={[styles.filterText]}>
                       {zoneFilterLabels[zone]}
                     </Text>
                   </View>
                 </Pressable>
               );
             })}
+          </View>
+        )}
+        {showPosts && openFilter === "sort" && (
+          <View style={[styles.filterMenu, { left: sortButtonLeft }]}>
+            {sortOrders.map((order) => (
+              <Pressable
+                key={order}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sortOrder === order }}
+                onPress={() => {
+                  setSortOrder(order);
+                  setOpenFilter(null);
+                }}
+                style={styles.filterButton}
+              >
+                <Text style={styles.filterText}>{sortLabels[order]}</Text>
+              </Pressable>
+            ))}
           </View>
         )}
       </View>
@@ -187,24 +221,24 @@ const styles = StyleSheet.create({
   section: { flex: 1, gap: 14 },
   list: { flex: 1 },
   sheetContent: {
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingBottom: 18,
   },
-  header: { gap: 20, marginBottom: 20 },
+  header: { gap: 14, marginBottom: 20 },
   listContainer: { flex: 1, position: "relative" },
   filterRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
   },
-  zoneMenu: {
+  filterMenu: {
     position: "absolute",
-    top: 0,
+    top: -8,
     left: 0,
     maxWidth: "100%",
     zIndex: 1,
-    gap: 6,
-    backgroundColor: "#FFFFFF",
+    gap: 2,
+    backgroundColor: "#F2F2F2",
     borderRadius: 8,
   },
   filterButton: {
@@ -224,8 +258,7 @@ const styles = StyleSheet.create({
     fontFamily: "Pretendard-Medium",
     fontVariant: ["tabular-nums"],
   },
-  selectedZone: { backgroundColor: "#FEF3F3", borderColor: "#E60000" },
-  selectedZoneText: { color: "#E60000" },
+  sortLabel: { flexShrink: 1 },
   separator: { height: 18 },
   note: { fontSize: 16, lineHeight: 24, color: "#475569" },
   zoneColor: {

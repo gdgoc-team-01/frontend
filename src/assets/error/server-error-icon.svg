@@ -1,0 +1,21 @@
+<svg width="180" height="123" viewBox="0 0 180 123" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<rect x="12.6309" y="3.00049" width="101.052" height="41.0524" rx="12" fill="white" stroke-width="4" stroke="#222222"/>
+<path d="M52.6318 23L78.9476 23" stroke-width="6" stroke-linecap="round" stroke="#CCCCCC"/>
+<ellipse cx="33.6839" cy="24.0533" rx="6.31578" ry="6.31575" fill="#222222"/>
+<rect x="12.6309" y="44.0532" width="101.052" height="41.0524" rx="12" fill="white" stroke-width="4" stroke="#222222"/>
+<path d="M52.6318 64.0536L78.9476 64.0536" stroke-width="6" stroke-linecap="round" stroke="#CCCCCC"/>
+<ellipse cx="33.6839" cy="65.1047" rx="6.31578" ry="6.31575" fill="#222222"/>
+<path d="M28.4189 86.1578H36.84V92.6841C36.84 94.8932 35.0491 96.6841 32.84 96.6841H32.4189C30.2098 96.6841 28.4189 94.8932 28.4189 92.6841V86.1578Z" fill="#222222"/>
+<path d="M89.4722 86.1578H97.8932V92.6841C97.8932 94.8932 96.1023 96.6841 93.8932 96.6841H93.4722C91.263 96.6841 89.4722 94.8932 89.4722 92.6841V86.1578Z" fill="#222222"/>
+<use xlink:href="#stroke0_267_19006" fill="#E60000"/>
+<mask id="stroke1_267_19006" maskUnits="userSpaceOnUse" x="87" y="39.6321" width="73" height="66" fill="black">
+<rect fill="white" x="87" y="39.6321" width="73" height="66"/>
+<use xlink:href="#stroke0_267_19006"/>
+</mask>
+<path d="M99.709 101.158H147.659C153.818 101.158 157.667 94.4913 154.587 89.158L130.612 47.632C127.533 42.2987 119.835 42.2987 116.756 47.632L92.7808 89.158C89.7016 94.4913 93.5506 101.158 99.709 101.158Z" stroke-width="8" stroke="white" mask="url(#stroke1_267_19006)"/>
+<path d="M124.21 64.0533V76.6848" stroke-width="6" stroke-linecap="round" stroke="white"/>
+<ellipse cx="124.211" cy="88.2621" rx="3.15789" ry="3.15788" fill="white"/>
+<defs>
+<path id="stroke0_267_19006" d="M116.756 47.632C119.835 42.2987 127.533 42.2987 130.612 47.632L154.587 89.158C157.667 94.4913 153.818 101.158 147.659 101.158H99.709C93.5506 101.158 89.7016 94.4913 92.7808 89.158L116.756 47.632Z"/>
+</defs>
+</svg>

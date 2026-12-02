@@ -1,7 +1,7 @@
 import Icon from "@/components/Icon";
 import { formatSeoulTime } from "@/utils/dateTime";
 import { Link } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   postFilterLabels,
   postKindLabels,
@@ -10,22 +10,32 @@ import {
   type PublicPost,
 } from "../types";
 
-export default function PostCard({ post }: { post: PublicPost }) {
+export default function PostCard({
+  post,
+  variant = "list",
+}: {
+  post: PublicPost;
+  variant?: "list" | "matching" | "mypage";
+}) {
+  const isMatching = variant === "matching";
+  const compact = variant !== "list";
   const eventTime = formatSeoulTime(
     post.kind === "lost" ? post.time.lastSeenAt : post.time.foundAt,
   );
 
   return (
-    <Link href={{ pathname: "/posts/[id]", params: { id: post.id } }} asChild>
+    <Link
+      href={{
+        pathname: "/posts/[id]",
+        params: { id: post.id, ...(isMatching && { fromMatch: "1" }) },
+      }}
+      asChild
+    >
       <Pressable
         accessibilityLabel={`${postKindLabels[post.kind]}, ${post.title}, ${post.zoneLabel}, 상세 보기`}
-        style={styles.card}
+        style={StyleSheet.flatten([styles.card, compact && styles.compactCard])}
       >
-        <Image
-          source={require("../../../assets/images/sample-map.jpg")}
-          style={styles.image}
-          resizeMode="contain"
-        />
+        <View style={[styles.image, styles.imagePlaceholder]} />
         <View style={styles.contents}>
           <View style={styles.infoWrapper}>
             <View style={styles.info}>
@@ -75,6 +85,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   image: { borderRadius: 12, width: 88, height: 88 },
+  compactCard: { gap: 12 },
+  imagePlaceholder: { backgroundColor: "#D9D9D9" },
 
   contents: { flex: 1, minWidth: 0, gap: 16, justifyContent: "center" },
   info: { gap: 4 },

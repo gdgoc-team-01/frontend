@@ -8,6 +8,8 @@ type PublicPostBase = {
   title: string;
   zoneLabel: ZoneLabel;
   createdAt?: string;
+  hasImage?: boolean;
+  status?: "incomplete" | "completed";
 };
 
 export type PostKind = "lost" | "found";

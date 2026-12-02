@@ -14,14 +14,9 @@ function AIMatchingSection() {
       </Text>
       <View style={styles.actions}>
         <Pressable
-          onPress={() =>
-            router.push({
-              pathname: "/posts/createPost",
-              params: { kind: "lost" },
-            })
-          }
+          onPress={() => router.push("/posts/match?kind=lost")}
           accessibilityRole="button"
-          accessibilityHint="게시물 등록 화면으로 이동합니다."
+          accessibilityHint="분실물 AI 매칭을 시작합니다."
           style={styles.button}
         >
           <View style={styles.textSection}>
@@ -40,14 +35,9 @@ function AIMatchingSection() {
           />
         </Pressable>
         <Pressable
-          onPress={() =>
-            router.push({
-              pathname: "/posts/createPost",
-              params: { kind: "found" },
-            })
-          }
+          onPress={() => router.push("/posts/match?kind=found")}
           accessibilityRole="button"
-          accessibilityHint="게시물 등록 화면으로 이동합니다."
+          accessibilityHint="습득물 AI 매칭을 시작합니다."
           style={styles.button}
         >
           <View style={styles.textSection}>

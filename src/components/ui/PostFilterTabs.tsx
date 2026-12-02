@@ -9,20 +9,25 @@ import {
 } from "react-native";
 
 const filters: readonly PostFilter[] = ["all", "lost", "found"];
+const compactWidths: Record<PostFilter, number> = { all: 49, lost: 61, found: 73 };
 
 type PostFilterTabsProps = {
   value: PostFilter;
   onChange: (value: PostFilter) => void;
+  variant?: "segmented" | "compact";
   style?: StyleProp<ViewStyle>;
 };
 
 export default function PostFilterTabs({
   value,
   onChange,
+  variant = "segmented",
   style,
 }: PostFilterTabsProps) {
+  const compact = variant === "compact";
+
   return (
-    <View style={[styles.container, style]}>
+    <View style={[compact ? styles.compactContainer : styles.container, style]}>
       {filters.map((filter) => {
         const selected = value === filter;
         return (
@@ -33,9 +38,23 @@ export default function PostFilterTabs({
             accessibilityState={{ selected }}
             hitSlop={{ top: 3, bottom: 3 }}
             onPress={() => onChange(filter)}
-            style={[styles.filter, selected && styles.selectedFilter]}
+            style={
+              compact
+                ? [
+                    styles.compactFilter,
+                    { minWidth: compactWidths[filter] },
+                    selected && styles.compactSelectedFilter,
+                  ]
+                : [styles.filter, selected && styles.selectedFilter]
+            }
           >
-            <Text style={[styles.text, selected && styles.selectedText]}>
+            <Text
+              style={
+                compact
+                  ? [styles.compactText, selected && styles.compactSelectedText]
+                  : [styles.text, selected && styles.selectedText]
+              }
+            >
               {postFilterLabels[filter]}
             </Text>
           </Pressable>
@@ -51,7 +70,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     flexDirection: "row",
     alignSelf: "stretch",
-    gap: 12,
+    gap: 4,
     backgroundColor: "#F2F2F2",
   },
   filter: {
@@ -70,4 +89,20 @@ const styles = StyleSheet.create({
     color: "#797979",
   },
   selectedText: { fontFamily: "Pretendard-SemiBold", color: "#E60000" },
+  compactContainer: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  compactFilter: {
+    minHeight: 33,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F2F2F2",
+  },
+  compactSelectedFilter: { backgroundColor: "#222222" },
+  compactText: {
+    fontFamily: "Pretendard-Medium",
+    fontSize: 14,
+    lineHeight: 17,
+    color: "#222222",
+  },
+  compactSelectedText: { fontFamily: "Pretendard-SemiBold", color: "#FFFFFF" },
 });

@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 import type { ChatMessageGroup as MessageGroup } from "../utils/chatPresentation";
 
-type ChatMessageGroupProps = { group: MessageGroup; sentByMe: boolean };
+type ChatMessageGroupProps = { group: MessageGroup; sentByMe?: boolean };
 
 export default function ChatMessageGroup({
   group,
@@ -13,7 +13,7 @@ export default function ChatMessageGroup({
     <View>
       {group.showDate && <Text style={styles.date}>{group.dateLabel}</Text>}
       <View style={[styles.group, sentByMe && styles.sentGroup]}>
-        {!sentByMe && (
+        {sentByMe === false && (
           <Image
             source={require("../../../assets/chat/default-avatar.png")}
             style={styles.avatar}
@@ -39,7 +39,10 @@ export default function ChatMessageGroup({
                   sentByMe ? styles.sentBubble : styles.receivedBubble,
                 ]}
               >
-                <Text style={styles.message}>{message.content}</Text>
+                {message.content.length > 0 && <Text style={styles.message}>{message.content}</Text>}
+                {(message.messageType === "image" || message.messageType === "both") && (
+                  <Text style={styles.message}>사진 메시지</Text>
+                )}
               </View>
             ))}
           </View>

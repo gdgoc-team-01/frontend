@@ -19,6 +19,7 @@ export type ChatMessage = {
   id: string;
   roomId: string;
   senderId: string;
+  messageType?: "string" | "image" | "both";
   content: string;
   createdAt: string;
 };

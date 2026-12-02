@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingTop: 24,
-    paddingBottom: 20,
+    paddingBottom: 16,
   },
   actions: { flexDirection: "row", gap: 12 },
   button: {

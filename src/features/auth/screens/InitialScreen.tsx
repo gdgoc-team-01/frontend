@@ -1,8 +1,12 @@
+import { isMockApiEnabled } from "@/lib/apiMode";
+import { useAuthStore } from "@/stores/isLoggedInStore";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useState } from "react";
 import {
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -10,12 +14,40 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { openGoogleLogin } from "../api/googleLogin";
 import AuthButton from "../components/AuthButton";
 
 export default function InitialScreen() {
   const router = useRouter();
+  const enterPreview = useAuthStore((state) => state.setAuthenticated);
+  const { error } = useLocalSearchParams<{ error?: string }>();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [isOpening, setIsOpening] = useState(false);
+  const [browserOpenFailed, setBrowserOpenFailed] = useState(false);
+  const loginFailed = browserOpenFailed || error === "login-failed";
+
+  async function openLogin() {
+    if (isOpening) return;
+
+    if (isMockApiEnabled) {
+      enterPreview();
+      return;
+    }
+
+    setIsOpening(true);
+    setBrowserOpenFailed(false);
+    if (error === "login-failed") router.setParams({ error: undefined });
+
+    try {
+      await openGoogleLogin();
+    } catch {
+      setBrowserOpenFailed(true);
+    } finally {
+      setIsOpening(false);
+    }
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
@@ -36,9 +68,19 @@ export default function InitialScreen() {
           accessibilityLabel="호반우레이더"
         />
         <View style={styles.footer}>
+          {loginFailed && (
+            <Text
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={styles.loginError}
+            >
+              로그인에 실패하였습니다. 다시 시도해 주세요.
+            </Text>
+          )}
           <AuthButton
-            label="경북대학교 계정으로 로그인"
-            onPress={() => router.push("/(auth)/login")}
+            label={isMockApiEnabled ? "UI 미리보기 시작" : "경북대학교 계정으로 로그인"}
+            loading={isOpening}
+            onPress={() => void openLogin()}
           />
         </View>
       </View>
@@ -55,5 +97,13 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     alignSelf: "center",
     marginTop: "auto",
+    gap: 12,
+  },
+  loginError: {
+    fontFamily: "Pretendard-Regular",
+    fontSize: 14,
+    lineHeight: 17,
+    color: "#E60000",
+    textAlign: "center",
   },
 });

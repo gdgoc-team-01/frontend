@@ -5,12 +5,14 @@ import {
   type MapFrame,
 } from "@/features/campus-map/utils/zoneMapCamera";
 import PostListSection from "@/features/posts/components/PostListSection";
+import { usePostsQuery } from "@/features/posts/hooks/usePostsQuery";
 import type { ZoneLabel } from "@/features/posts/types";
-import { usePostStore } from "@/stores/postStore";
 import BottomSheet from "@gorhom/bottom-sheet";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Button,
   Pressable,
   StyleSheet,
   Text,
@@ -19,7 +21,6 @@ import {
 } from "react-native";
 import { useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useShallow } from "zustand/react/shallow";
 import AIMatchingSection from "../components/AIMatchingSection";
 
 const COLLAPSED_SHEET_HEIGHT = 150;
@@ -52,7 +53,7 @@ export default function HomeScreen() {
     () => [COLLAPSED_SHEET_HEIGHT, SELECTED_SHEET_HEIGHT, "80%"],
     [],
   );
-  const posts = usePostStore((state) => state.posts);
+  const { data: posts, isError, refetch } = usePostsQuery();
   const postCounts = useMemo(() => {
     const counts: Record<ZoneLabel, number> = {
       zone1: 0,
@@ -61,14 +62,13 @@ export default function HomeScreen() {
       zone4: 0,
       zone5: 0,
     };
-    for (const post of posts) counts[post.zoneLabel] += 1;
+    for (const post of posts ?? []) counts[post.zoneLabel] += 1;
     return counts;
   }, [posts]);
 
-  const selectedPosts = usePostStore(
-    useShallow((state) =>
-      selectedZone ? state.getPostsByZone(selectedZone) : [],
-    ),
+  const selectedPosts = useMemo(
+    () => posts?.filter((post) => post.zoneLabel === selectedZone) ?? [],
+    [posts, selectedZone],
   );
 
   useEffect(() => {
@@ -140,7 +140,7 @@ export default function HomeScreen() {
         <PostListSection
           variant="bottom-sheet"
           posts={selectedPosts}
-          showPosts={selectedZone !== null}
+          showPosts={selectedZone !== null && posts !== undefined}
           emptyMessage={
             selectedPosts.length === 0
               ? "이 구역에는 게시글이 없습니다."
@@ -154,6 +154,14 @@ export default function HomeScreen() {
                   게시글
                 </Text>
               )}
+              {selectedZone && !posts && (isError ? (
+                <View>
+                  <Text accessibilityRole="alert">게시글을 불러오지 못했습니다.</Text>
+                  <Button title="다시 시도" onPress={() => void refetch()} />
+                </View>
+              ) : (
+                <ActivityIndicator accessibilityLabel="게시글 불러오는 중" />
+              ))}
             </View>
           }
         />

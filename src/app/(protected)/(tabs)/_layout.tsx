@@ -1,6 +1,10 @@
 // app/(tabs)/_layout.tsx
 import Icon from "@/components/Icon";
 import { Tabs } from "expo-router";
+import { PlatformPressable } from "expo-router/react-navigation";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const TAB_BAR_CONTENT_HEIGHT = 58;
 
 const tabIcons = {
   home: {
@@ -37,6 +41,8 @@ function TabIcon({
 }
 
 export default function TabLayout() {
+  const { bottom: bottomInset } = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={({ navigation }) => ({
@@ -44,6 +50,13 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: "#FFFFFF" },
         tabBarActiveTintColor: "#E60000",
         tabBarInactiveTintColor: "#CCCCCC",
+        tabBarButton: (props) => (
+          <PlatformPressable
+            {...props}
+            android_ripple={{ ...props.android_ripple, borderless: false }}
+            style={[props.style, { justifyContent: "center" }]}
+          />
+        ),
         tabBarLabelStyle: {
           fontFamily: navigation.isFocused()
             ? "Pretendard-SemiBold"
@@ -52,9 +65,12 @@ export default function TabLayout() {
           fontWeight: "normal",
         },
         tabBarStyle: {
+          // The navigator reserves the bottom safe area outside the tab items.
+          height: TAB_BAR_CONTENT_HEIGHT + bottomInset,
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 16,
           backgroundColor: "#FFFFFF",
           borderTopColor: "#EEEEEE",
-          paddingBottom: 20,
         },
       })}
     >
@@ -95,7 +111,7 @@ export default function TabLayout() {
         name="mypage"
         options={{
           headerShown: false,
-          title: "마이페이지",
+          title: "MY",
           tabBarIcon: ({ focused }) => (
             <TabIcon name="mypage" focused={focused} />
           ),

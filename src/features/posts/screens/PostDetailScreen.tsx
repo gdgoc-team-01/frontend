@@ -1,10 +1,25 @@
-import { usePostStore } from "@/stores/postStore";
+import ErrorScreen from "@/components/screen/ErrorScreen";
+import { isMockApiEnabled } from "@/lib/apiMode";
+import { useAccountStore } from "@/stores/accountStore";
 import { formatSeoulDateTime } from "@/utils/dateTime";
+import { isAxiosError } from "axios";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { publicFoundImagesEnabled } from "../api/postImagePolicy";
+import { getPostImageUrl } from "../api/postsApi";
 import PostDetailActions from "../components/PostDetailActions";
 import PostDetailHeader from "../components/PostDetailHeader";
+import { usePostQuery } from "../hooks/usePostQuery";
 import type { ZoneLabel } from "../types";
 
 const zoneLabels: Record<ZoneLabel, string> = {
@@ -17,63 +32,92 @@ const zoneLabels: Record<ZoneLabel, string> = {
 
 export default function PostDetailScreen({
   postId,
+  fromMatch = false,
 }: {
   postId: string | undefined;
+  fromMatch?: boolean;
 }) {
   const router = useRouter();
-  const post = usePostStore((state) =>
-    state.posts.find((item) => item.id === postId),
-  );
+  const { height } = useWindowDimensions();
+  const {
+    data: post,
+    error,
+    isPending,
+    isFetching,
+    refetch,
+  } = usePostQuery(postId);
+  const notFound =
+    !postId || (isAxiosError(error) && error.response?.status === 404);
+  const viewedPostId = notFound ? undefined : post?.id;
+  const recordViewedPost = useAccountStore((state) => state.recordViewedPost);
+
+  useEffect(() => {
+    if (viewedPostId) recordViewedPost(viewedPostId);
+  }, [recordViewedPost, viewedPostId]);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace("/(protected)/(tabs)/posts");
   };
 
-  if (!post) {
+  if (!post && !notFound && (isPending || isFetching)) {
     return (
       <SafeAreaView style={styles.screen}>
         <PostDetailHeader onBack={goBack} />
-        <ScrollView
-          scrollEnabled={false}
-          contentContainerStyle={styles.emptyContent}
-        >
-          <Text accessibilityRole="header" style={styles.heading}>
-            게시글을 찾을 수 없습니다
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={goBack}
-            style={styles.backButton}
-          >
-            <Text style={styles.backText}>뒤로가기</Text>
-          </Pressable>
-        </ScrollView>
+        <View style={styles.emptyContent}>
+          <ActivityIndicator accessibilityLabel="게시글 불러오는 중" />
+        </View>
       </SafeAreaView>
+    );
+  }
+
+  if (!post || notFound) {
+    const errorType = notFound
+      ? "not-found"
+      : isAxiosError(error) && !error.response
+        ? "network"
+        : "server-error";
+
+    return (
+      <ErrorScreen
+        error={errorType}
+        title={notFound ? "게시글을 찾을 수 없어요" : undefined}
+        onPress={notFound ? goBack : () => void refetch()}
+        header={<PostDetailHeader onBack={goBack} />}
+      />
     );
   }
 
   const publishedAt = formatSeoulDateTime(post.createdAt);
   const eventTime =
     post.kind === "lost"
-      ? [
-          formatSeoulDateTime(post.time.lastSeenAt),
-          formatSeoulDateTime(post.time.noticedMissingAt),
-        ]
-          .filter(Boolean)
-          .join(" ~ ")
+      ? formatSeoulDateTime(post.time.lastSeenAt)
       : formatSeoulDateTime(post.time.foundAt);
 
   return (
     <SafeAreaView style={styles.screen}>
-      <PostDetailHeader onBack={goBack} />
+      {!fromMatch && <PostDetailHeader onBack={goBack} />}
       <ScrollView
-        scrollEnabled={false}
+        scrollEnabled={fromMatch}
         style={styles.scroll}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.imageSection}>
-          <Text style={styles.note}>등록된 사진이 없습니다.</Text>
+        <View
+          style={[
+            styles.imageSection,
+            fromMatch && { height: height * 0.49, backgroundColor: "#D9D9D9" },
+          ]}
+        >
+          {post.hasImage && (post.kind === "lost" || publicFoundImagesEnabled) ? (
+            <PostDetailImage key={post.id} postId={post.id} />
+          ) : (
+            <Text style={styles.note}>사진 미리보기 없음</Text>
+          )}
+          {fromMatch && (
+            <View style={styles.matchHeader}>
+              <PostDetailHeader onBack={goBack} />
+            </View>
+          )}
         </View>
         <View style={styles.infoSection}>
           <View style={styles.titleWrapper}>
@@ -102,8 +146,31 @@ export default function PostDetailScreen({
           </Text>
         </View>
       </ScrollView>
-      <PostDetailActions key={post.id} />
+      <PostDetailActions
+        key={post.id}
+        postId={post.id}
+        matchingPost={fromMatch ? post : undefined}
+      />
     </SafeAreaView>
+  );
+}
+
+function PostDetailImage({ postId }: { postId: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) return <Text style={styles.note}>사진을 불러오지 못했어요.</Text>;
+
+  return (
+    <Image
+      source={isMockApiEnabled
+        ? require("../../../assets/matching/item.svg")
+        : { uri: getPostImageUrl(postId) }}
+      style={StyleSheet.absoluteFill}
+      contentFit="contain"
+      cachePolicy="none"
+      accessibilityLabel="게시글에 첨부한 사진"
+      onError={() => setFailed(true)}
+    />
   );
 }
 
@@ -113,12 +180,12 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 48 },
   emptyContent: { padding: 20, gap: 16 },
   imageSection: {
-    //높이는 조금 더 생각해봐야될듯
     height: 320,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#F2F2F2",
   },
+  matchHeader: { position: "absolute", top: 0, left: 0, right: 0 },
   infoSection: { padding: 16, gap: 16 },
   heading: {
     color: "#222222",
@@ -131,8 +198,6 @@ const styles = StyleSheet.create({
   value: { flex: 1, color: "#151212", fontSize: 16 },
   body: { color: "#222222", fontSize: 16, fontWeight: 500 },
   note: { color: "#797979", fontSize: 14, fontWeight: 500 },
-  backButton: { paddingVertical: 14, minHeight: 48 },
-  backText: { color: "#174EA6", fontSize: 16 },
   titleWrapper: { gap: 8 },
   infoWrapper: { gap: 8 },
 });
