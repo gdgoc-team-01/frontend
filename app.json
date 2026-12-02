@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "hobanu-radar",
+    "icon": "./src/assets/app-icon.png",
     "slug": "gdgoc-hobanu-radar",
     "version": "1.0.0",
     "orientation": "portrait",
