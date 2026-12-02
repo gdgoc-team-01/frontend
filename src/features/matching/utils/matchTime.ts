@@ -2,8 +2,8 @@ import type { PostKind, PublicPost } from "@/features/posts/types";
 import { toSeoulTimestamp, type DateTimeInput } from "@/utils/dateTime";
 
 export type MatchTime =
-  | Pick<Extract<PublicPost, { kind: "lost" }>, "kind" | "time">
-  | Pick<Extract<PublicPost, { kind: "found" }>, "kind" | "time">;
+  | Required<Pick<Extract<PublicPost, { kind: "lost" }>, "kind" | "time">>
+  | Required<Pick<Extract<PublicPost, { kind: "found" }>, "kind" | "time">>;
 
 export function getMatchTime(
   kind: PostKind,

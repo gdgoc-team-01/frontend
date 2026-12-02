@@ -62,10 +62,10 @@ export default function ChatRoomScreen({ roomId }: ChatRoomScreenProps) {
     [localRoom, localMessages, remoteMessages],
   );
   const eventTime = post &&
-    formatSeoulTime(post.kind === "lost" ? post.time.lastSeenAt : post.time.foundAt);
-  const postSubtitle = post
-    ? `${eventTime || "시각 정보 없음"} • ${post.zoneLabel.replace("zone", "")}구역`
-    : "시간·장소 정보 없음";
+    formatSeoulTime(post.kind === "lost" ? post.time?.lastSeenAt : post.time?.foundAt);
+  const postSubtitle = [eventTime, post?.zoneLabel && `${post.zoneLabel.replace("zone", "")}구역`]
+    .filter(Boolean)
+    .join(" • ") || "시간·장소 정보 없음";
   const emptyMessagesContent = !localRoom && (messagesQuery.isPending || messagesQuery.isFetching) ? (
     <ActivityIndicator accessibilityLabel="메시지 불러오는 중" />
   ) : !localRoom && messagesQuery.isError ? (

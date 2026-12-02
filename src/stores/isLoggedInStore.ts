@@ -1,6 +1,3 @@
-// src/stores/useAuthStore.ts
-
-import { isMockApiEnabled } from "@/lib/apiMode";
 import { create } from "zustand";
 
 type AuthState = {
@@ -11,7 +8,7 @@ type AuthState = {
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
-  status: !isMockApiEnabled,
+  status: false,
 
   setAuthenticated: () =>
     set({

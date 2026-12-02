@@ -128,8 +128,11 @@ function AuthoredPostCard({
   onOpen: () => void;
 }) {
   const time = formatSeoulTime(
-    post.kind === "lost" ? post.time.lastSeenAt : post.time.foundAt,
+    post.kind === "lost" ? post.time?.lastSeenAt : post.time?.foundAt,
   );
+  const postInfo = [time, post.zoneLabel && zoneFilterLabels[post.zoneLabel]]
+    .filter(Boolean)
+    .join(" | ");
   const created = Date.parse(post.createdAt ?? "");
 
   return (
@@ -148,9 +151,7 @@ function AuthoredPostCard({
         <View style={styles.thumbnail} />
         <View style={styles.itemContent}>
           <Text style={styles.itemTitle}>{post.title}</Text>
-          <Text style={styles.itemInfo}>
-            {time || "시각 정보 없음"} | {zoneFilterLabels[post.zoneLabel]}
-          </Text>
+          {!!postInfo && <Text style={styles.itemInfo}>{postInfo}</Text>}
           {!!post.description && (
             <Text style={styles.itemDescription}>{post.description}</Text>
           )}

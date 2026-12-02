@@ -2,14 +2,20 @@ import { getCsrfHeaders } from "@/features/auth/api/csrf";
 import type { ImagePickerAsset } from "expo-image-picker";
 import { Platform } from "react-native";
 import { apiClient } from "../../../lib/apiClient";
-import { zoneFilterLabels, type PostKind, type PublicPost, type ZoneLabel } from "../types";
+import { zoneFilterLabels, type PostKind, type PostSortOrder, type PublicPost, type ZoneLabel } from "../types";
+
+export type PostListOptions = {
+  kind?: PostKind;
+  zoneLabel?: ZoneLabel;
+  sort?: PostSortOrder;
+};
 
 export type PostWriteInput = {
   kind: PostKind;
   title: string;
   description: string;
-  zoneLabel: ZoneLabel;
-  time: PublicPost["time"];
+  zoneLabel?: ZoneLabel;
+  time?: PublicPost["time"];
   image: ImagePickerAsset | null;
 };
 
@@ -41,8 +47,8 @@ function parsePost(value: unknown): PublicPost {
   if (
     typeof id !== "string" ||
     typeof title !== "string" ||
-    !isZoneLabel(zoneLabel) ||
-    !isRecord(time)
+    (zoneLabel != null && !isZoneLabel(zoneLabel)) ||
+    (time != null && !isRecord(time))
   ) {
     throw invalidPostResponse();
   }
@@ -50,43 +56,54 @@ function parsePost(value: unknown): PublicPost {
   const base: Pick<PublicPost, "id" | "title" | "zoneLabel" | "createdAt" | "status" | "hasImage"> = {
     id,
     title,
-    zoneLabel,
+    ...(zoneLabel != null && { zoneLabel }),
     ...(typeof imageUrl === "string" && imageUrl.trim() !== "" && { hasImage: true }),
     ...(typeof createdAt === "string" && { createdAt }),
     ...((status === "incomplete" || status === "completed") && { status }),
   };
 
-  if (kind === "found" && typeof time.foundAt === "string") {
-    return {
+  const eventTime = time && Object.keys(time).length ? time : undefined;
+
+  if (kind === "found") {
+    const post = {
       ...base,
-      kind,
+      kind: "found" as const,
       ...(typeof description === "string" && { description }),
-      time: { foundAt: time.foundAt },
     };
+    if (!eventTime) return post;
+    if (typeof eventTime.foundAt === "string") {
+      return { ...post, time: { foundAt: eventTime.foundAt } };
+    }
   }
 
-  if (
-    kind === "lost" &&
-    typeof description === "string" &&
-    typeof time.lastSeenAt === "string" &&
-    typeof time.noticedMissingAt === "string"
-  ) {
-    return {
-      ...base,
-      kind,
-      description,
-      time: {
-        lastSeenAt: time.lastSeenAt,
-        noticedMissingAt: time.noticedMissingAt,
-      },
-    };
+  if (kind === "lost" && typeof description === "string") {
+    const post = { ...base, kind: "lost" as const, description };
+    if (!eventTime) return post;
+    if (
+      typeof eventTime.lastSeenAt === "string" &&
+      typeof eventTime.noticedMissingAt === "string"
+    ) {
+      return {
+        ...post,
+        time: {
+          lastSeenAt: eventTime.lastSeenAt,
+          noticedMissingAt: eventTime.noticedMissingAt,
+        },
+      };
+    }
   }
 
   throw invalidPostResponse();
 }
 
-export async function getPosts(signal?: AbortSignal): Promise<PublicPost[]> {
-  const { data } = await apiClient.get<unknown>("/api/posts", { signal });
+export async function getPosts(
+  { kind, zoneLabel, sort = "newest" }: PostListOptions = {},
+  signal?: AbortSignal,
+): Promise<PublicPost[]> {
+  const { data } = await apiClient.get<unknown>("/api/posts", {
+    params: { kind, zoneLabel, sort },
+    signal,
+  });
   if (!Array.isArray(data)) throw invalidPostResponse();
   return data.map(parsePost);
 }
@@ -115,15 +132,17 @@ function createPostForm(input: PostWriteInput): FormData {
   form.append("kind", input.kind);
   form.append("title", input.title);
   form.append("description", input.description);
-  form.append("zoneLabel", input.zoneLabel);
-  const toUtc = (value: string) => value.endsWith("Z") ? value : new Date(value).toISOString();
-  const time = "foundAt" in input.time
-    ? { foundAt: toUtc(input.time.foundAt) }
-    : {
-        lastSeenAt: toUtc(input.time.lastSeenAt),
-        noticedMissingAt: toUtc(input.time.noticedMissingAt),
-      };
-  form.append("time", JSON.stringify(time));
+  if (input.zoneLabel) form.append("zoneLabel", input.zoneLabel);
+  if (input.time) {
+    const toUtc = (value: string) => value.endsWith("Z") ? value : new Date(value).toISOString();
+    const time = "foundAt" in input.time
+      ? { foundAt: toUtc(input.time.foundAt) }
+      : {
+          lastSeenAt: toUtc(input.time.lastSeenAt),
+          noticedMissingAt: toUtc(input.time.noticedMissingAt),
+        };
+    form.append("time", JSON.stringify(time));
+  }
 
   const image = input.image;
   if (image?.file) {

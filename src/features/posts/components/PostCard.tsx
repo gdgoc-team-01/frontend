@@ -20,8 +20,9 @@ export default function PostCard({
   const isMatching = variant === "matching";
   const compact = variant !== "list";
   const eventTime = formatSeoulTime(
-    post.kind === "lost" ? post.time.lastSeenAt : post.time.foundAt,
+    post.kind === "lost" ? post.time?.lastSeenAt : post.time?.foundAt,
   );
+  const zoneLabel = post.zoneLabel;
 
   return (
     <Link
@@ -32,7 +33,9 @@ export default function PostCard({
       asChild
     >
       <Pressable
-        accessibilityLabel={`${postKindLabels[post.kind]}, ${post.title}, ${post.zoneLabel}, 상세 보기`}
+        accessibilityLabel={[
+          postKindLabels[post.kind], post.title, zoneLabel && zoneFilterLabels[zoneLabel], "상세 보기",
+        ].filter(Boolean).join(", ")}
         style={StyleSheet.flatten([styles.card, compact && styles.compactCard])}
       >
         <View style={[styles.image, styles.imagePlaceholder]} />
@@ -52,22 +55,21 @@ export default function PostCard({
           </View>
 
           <View style={styles.additionalInfoRow}>
-            <View style={styles.zoneRow}>
-              <View
-                style={[
-                  styles.zoneColor,
-                  { backgroundColor: zoneColors[post.zoneLabel] },
-                ]}
-              />
-              <Text style={styles.additionalInfo}>
-                {zoneFilterLabels[post.zoneLabel]}
-              </Text>
-            </View>
-            <View style={styles.additionalInfoDivider} />
-            <Text style={styles.additionalInfo}>
-              {eventTime || "시각 정보 없음"}
-            </Text>
-            <View style={styles.additionalInfoDivider} />
+            {zoneLabel && (
+              <>
+                <View style={styles.zoneRow}>
+                  <View style={[styles.zoneColor, { backgroundColor: zoneColors[zoneLabel] }]} />
+                  <Text style={styles.additionalInfo}>{zoneFilterLabels[zoneLabel]}</Text>
+                </View>
+                <View style={styles.additionalInfoDivider} />
+              </>
+            )}
+            {!!eventTime && (
+              <>
+                <Text style={styles.additionalInfo}>{eventTime}</Text>
+                <View style={styles.additionalInfoDivider} />
+              </>
+            )}
             <Text style={styles.additionalInfo}>
               {postFilterLabels[post.kind]}
             </Text>

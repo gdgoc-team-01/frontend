@@ -1,9 +1,12 @@
 import Icon from "@/components/Icon";
+import { logoutGoogleSession } from "@/features/auth/api/googleLogin";
+import { isMockApiEnabled } from "@/lib/apiMode";
 import { useAuthStore } from "@/stores/isLoggedInStore";
+import { useMutation } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import type { ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { postCollections, type PostCollection } from "../postCollections";
 
@@ -54,11 +57,14 @@ const menuItems: readonly {
 
 export default function MyPage() {
   const router = useRouter();
-  const logout = useAuthStore((state) => state.setUnauthenticated);
-
-  function handleLogout() {
-    logout();
-  }
+  const setUnauthenticated = useAuthStore((state) => state.setUnauthenticated);
+  const logout = useMutation({
+    mutationFn: async () => {
+      if (!isMockApiEnabled) await logoutGoogleSession();
+    },
+    onSuccess: setUnauthenticated,
+    onError: () => Alert.alert("로그아웃에 실패했어요. 다시 시도해 주세요."),
+  });
 
   function openCollection(collection: PostCollection) {
     router.push({
@@ -174,7 +180,12 @@ export default function MyPage() {
               justifyContent: "center",
             }}
           >
-            <Pressable accessibilityRole="button" onPress={handleLogout}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: logout.isPending, busy: logout.isPending }}
+              disabled={logout.isPending}
+              onPress={() => logout.mutate()}
+            >
               <Text style={styles.logout}>로그아웃</Text>
             </Pressable>
           </View>

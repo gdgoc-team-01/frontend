@@ -1,6 +1,6 @@
 import Icon from "@/components/Icon";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import {
   ActivityIndicator,
   Button,
@@ -13,16 +13,45 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import PostListSection from "../components/PostListSection";
 import { usePostsQuery } from "../hooks/usePostsQuery";
+import type { PostFilter, PostSortOrder, ZoneFilter } from "../types";
 
 export default function PostListScreen() {
   const router = useRouter();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const { data, isError, isFetching, refetch } = usePostsQuery();
+  const [kindFilter, setKindFilter] = useState<PostFilter>("all");
+  const [zoneFilter, setZoneFilter] = useState<ZoneFilter>("all");
+  const [sortOrder, setSortOrder] = useState<PostSortOrder>("newest");
+  const kind = isSearchOpen || kindFilter === "all" ? undefined : kindFilter;
+  const zoneLabel = zoneFilter === "all" ? undefined : zoneFilter;
+  const { data, isError, isFetching, refetch } = usePostsQuery({
+    kind,
+    zoneLabel,
+    sort: sortOrder,
+  });
   const searchTerm = query.trim().toLocaleLowerCase();
   const posts = data?.filter((post) =>
     post.title.toLocaleLowerCase().includes(searchTerm),
   );
+  const emptyMessage = searchTerm
+    ? "검색 결과가 없습니다."
+    : !kind && !zoneLabel
+      ? "등록된 게시글이 없습니다."
+      : undefined;
+
+  let listStatus: ReactElement | undefined;
+  if (!posts) {
+    listStatus = isError && !isFetching ? (
+      <View style={styles.status}>
+        <Text accessibilityRole="alert">게시글을 불러오지 못했습니다.</Text>
+        <Button title="다시 시도" onPress={() => void refetch()} />
+      </View>
+    ) : (
+      <View style={styles.status}>
+        <ActivityIndicator accessibilityLabel="게시글 불러오는 중" />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -109,26 +138,20 @@ export default function PostListScreen() {
         )}
       </View>
 
-      {posts ? (
-        <PostListSection
-          posts={posts}
-          showTypeFilter={!isSearchOpen}
-          emptyMessage={
-            searchTerm ? "검색 결과가 없습니다." : data?.length === 0
-              ? "등록된 게시글이 없습니다."
-              : undefined
-          }
-        />
-      ) : isError && !isFetching ? (
-        <View style={styles.status}>
-          <Text accessibilityRole="alert">게시글을 불러오지 못했습니다.</Text>
-          <Button title="다시 시도" onPress={() => void refetch()} />
-        </View>
-      ) : (
-        <View style={styles.status}>
-          <ActivityIndicator accessibilityLabel="게시글 불러오는 중" />
-        </View>
-      )}
+      <PostListSection
+        posts={posts ?? []}
+        showTypeFilter={!isSearchOpen}
+        emptyMessage={emptyMessage}
+        listStatus={listStatus}
+        filters={{
+          kind: kindFilter,
+          zone: zoneFilter,
+          sort: sortOrder,
+          onKindChange: setKindFilter,
+          onZoneChange: setZoneFilter,
+          onSortChange: setSortOrder,
+        }}
+      />
     </SafeAreaView>
   );
 }

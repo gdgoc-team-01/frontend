@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { publicFoundImagesEnabled } from "../api/postImagePolicy";
+import type { PostWriteInput } from "../api/postsApi";
 import PostCreateSection, {
   type PostCreateDraft,
 } from "../components/PostCreateSection";
@@ -118,23 +119,23 @@ export default function PostCreateScreen({
       setImageError(true);
       return;
     }
-    if (!draft.zone) {
-      setSubmitError("구역을 선택해 주세요.");
-      return;
-    }
-    const { event, error } = getMatchTime(
-      kind,
-      draft.firstTime,
-      draft.lastTime,
-    );
-    if (!event) {
-      setSubmitError(
-        error ??
-          (isLost
-            ? "분실 시간 범위를 입력해 주세요."
-            : "습득 시각을 입력해 주세요."),
-      );
-      return;
+    let eventFields: Pick<PostWriteInput, "zoneLabel" | "time"> = {};
+    if (matchingAttemptId) {
+      if (!draft.zone) {
+        setSubmitError("구역을 선택해 주세요.");
+        return;
+      }
+      const { event, error } = getMatchTime(kind, draft.firstTime, draft.lastTime);
+      if (!event) {
+        setSubmitError(
+          error ??
+            (isLost
+              ? "분실 시간 범위를 입력해 주세요."
+              : "습득 시각을 입력해 주세요."),
+        );
+        return;
+      }
+      eventFields = { zoneLabel: draft.zone, time: event.time };
     }
     if (kind === "found" && !publicFoundImagesEnabled) {
       setSubmitError(
@@ -150,8 +151,7 @@ export default function PostCreateScreen({
         kind,
         title: draft.title.trim() || "습득물",
         description: draft.description.trim(),
-        zoneLabel: draft.zone,
-        time: event.time,
+        ...eventFields,
         image: draft.image,
       });
       if (matchingAttemptId && kind === postKind) {
@@ -259,11 +259,13 @@ export default function PostCreateScreen({
                 {imageErrorMessage}
               </Text>
             )}
-            <PostEventFields
-              kind={kind}
-              event={draft}
-              onChange={submitting ? undefined : updateDraft}
-            />
+            {matchingAttemptId && (
+              <PostEventFields
+                kind={kind}
+                event={draft}
+                onChange={submitting ? undefined : updateDraft}
+              />
+            )}
           </View>
         </ScrollView>
         <View style={styles.footer}>

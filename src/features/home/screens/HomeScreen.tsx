@@ -62,7 +62,9 @@ export default function HomeScreen() {
       zone4: 0,
       zone5: 0,
     };
-    for (const post of posts ?? []) counts[post.zoneLabel] += 1;
+    for (const post of posts ?? []) {
+      if (post.zoneLabel) counts[post.zoneLabel] += 1;
+    }
     return counts;
   }, [posts]);
 

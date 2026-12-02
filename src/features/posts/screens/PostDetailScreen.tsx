@@ -91,8 +91,8 @@ export default function PostDetailScreen({
   const publishedAt = formatSeoulDateTime(post.createdAt);
   const eventTime =
     post.kind === "lost"
-      ? formatSeoulDateTime(post.time.lastSeenAt)
-      : formatSeoulDateTime(post.time.foundAt);
+      ? formatSeoulDateTime(post.time?.lastSeenAt)
+      : formatSeoulDateTime(post.time?.foundAt);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -129,18 +129,24 @@ export default function PostDetailScreen({
             </Text>
           </View>
 
-          <View style={styles.infoWrapper}>
-            <View style={styles.infoRow}>
-              <Text style={styles.label}>장소</Text>
-              <View style={styles.divider} />
-              <Text style={styles.value}>{zoneLabels[post.zoneLabel]}</Text>
+          {(post.zoneLabel || eventTime) && (
+            <View style={styles.infoWrapper}>
+              {post.zoneLabel && (
+                <View style={styles.infoRow}>
+                  <Text style={styles.label}>장소</Text>
+                  <View style={styles.divider} />
+                  <Text style={styles.value}>{zoneLabels[post.zoneLabel]}</Text>
+                </View>
+              )}
+              {!!eventTime && (
+                <View style={styles.infoRow}>
+                  <Text style={styles.label}>시각</Text>
+                  <View style={styles.divider} />
+                  <Text style={styles.value}>{eventTime}</Text>
+                </View>
+              )}
             </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.label}>시각</Text>
-              <View style={styles.divider} />
-              <Text style={styles.value}>{eventTime || "시각 정보 없음"}</Text>
-            </View>
-          </View>
+          )}
           <Text style={styles.body}>
             {post.description || "등록된 설명이 없습니다."}
           </Text>

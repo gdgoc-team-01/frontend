@@ -1,5 +1,15 @@
 {
   "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "APP_VARIANT": "development"
+      },
+      "android": {
+        "withoutCredentials": true
+      }
+    },
     "preview": {
       "distribution": "internal",
       "env": {

@@ -6,7 +6,7 @@ export type ZoneLabel = "zone1" | "zone2" | "zone3" | "zone4" | "zone5";
 type PublicPostBase = {
   id: string;
   title: string;
-  zoneLabel: ZoneLabel;
+  zoneLabel?: ZoneLabel;
   createdAt?: string;
   hasImage?: boolean;
   status?: "incomplete" | "completed";
@@ -15,6 +15,8 @@ type PublicPostBase = {
 export type PostKind = "lost" | "found";
 
 export type PostFilter = "all" | PostKind;
+
+export type PostSortOrder = "newest" | "oldest";
 
 export const postFilterLabels: Record<PostFilter, string> = {
   all: "전체",
@@ -27,9 +29,9 @@ export type PublicPost = PublicPostBase &
     | {
         kind: "lost";
         description: string;
-        time: { lastSeenAt: string; noticedMissingAt: string };
+        time?: { lastSeenAt: string; noticedMissingAt: string };
       }
-    | { kind: "found"; description?: string; time: { foundAt: string } }
+    | { kind: "found"; description?: string; time?: { foundAt: string } }
   );
 
 export const postKindLabels: Record<PostKind, string> = {

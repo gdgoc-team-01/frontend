@@ -42,8 +42,8 @@ export function formatSeoulDate(value: string): string {
   return Number.isFinite(timestamp) ? seoulDateFormatter.format(timestamp) : "";
 }
 
-export function formatSeoulTime(value: string): string {
-  const timestamp = Date.parse(value);
+export function formatSeoulTime(value?: string): string {
+  const timestamp = Date.parse(value ?? "");
   return Number.isFinite(timestamp) ? seoulTimeFormatter.format(timestamp) : "";
 }
 

@@ -19,30 +19,30 @@ import AuthButton from "../components/AuthButton";
 
 export default function InitialScreen() {
   const router = useRouter();
-  const enterPreview = useAuthStore((state) => state.setAuthenticated);
+  const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const { error } = useLocalSearchParams<{ error?: string }>();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [isOpening, setIsOpening] = useState(false);
-  const [browserOpenFailed, setBrowserOpenFailed] = useState(false);
-  const loginFailed = browserOpenFailed || error === "login-failed";
+  const [googleLoginFailed, setGoogleLoginFailed] = useState(false);
+  const loginFailed = googleLoginFailed || error === "login-failed";
 
   async function openLogin() {
     if (isOpening) return;
 
     if (isMockApiEnabled) {
-      enterPreview();
+      setAuthenticated();
       return;
     }
 
     setIsOpening(true);
-    setBrowserOpenFailed(false);
+    setGoogleLoginFailed(false);
     if (error === "login-failed") router.setParams({ error: undefined });
 
     try {
-      await openGoogleLogin();
+      if (await openGoogleLogin()) setAuthenticated();
     } catch {
-      setBrowserOpenFailed(true);
+      setGoogleLoginFailed(true);
     } finally {
       setIsOpening(false);
     }
