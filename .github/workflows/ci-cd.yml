@@ -1,0 +1,55 @@
+name: CI and Android Preview
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: TypeScript check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install tsc --noEmit
+
+  android-preview:
+    name: Build Android preview APK
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build with EAS and publish the install link
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo '::error::Add EXPO_TOKEN to the repository Actions secrets to build the Android preview.'
+            exit 1
+          fi
+
+          npx --yes eas-cli@27.11.0 build \
+            --platform android --profile preview --non-interactive \
+            --freeze-credentials --wait --json > "$RUNNER_TEMP/android-preview.json"
+
+          build_id=$(jq -er '.[0] | select(.status == "FINISHED") | .id' "$RUNNER_TEMP/android-preview.json")
+          owner=$(jq -er '.expo.owner' app.json)
+          slug=$(jq -er '.expo.slug' app.json)
+          printf '[Install Android preview APK](https://expo.dev/accounts/%s/projects/%s/builds/%s)\n' \
+            "$owner" "$slug" "$build_id" >> "$GITHUB_STEP_SUMMARY"
