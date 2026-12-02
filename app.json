@@ -18,7 +18,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./src/assets/app-icon.svg",
+          "image": "./src/assets/auth/entry-brand.png",
           "imageWidth": 200,
           "resizeMode": "contain"
         }
